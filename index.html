@@ -129,26 +129,26 @@
       </h1>
 
       <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Квест завершён, посылки упакованы и Купидон уже взлетел на доставку. Но по пути поднялся штормовой ветер, налетели грозовые тучи и шипы — помоги Купидону удержать курс и довезти заказ до получателя!
+        Квест завершён, посылки упакованы и Купидон летит к тебе. Но грозовые тучи мешают нашему купидошке прилететь вовремя — укажи ему безопасный путь в обход шторма и доведи посылку!
       </p>
 
       <div class="p-3.5 rounded-2xl bg-cupid-blushSoft/70 border border-cupid-blush space-y-2 text-xs font-bold text-cupid-dark">
-        <div>1. Тапай по экрану, жми кнопку или <strong>Space</strong>, чтобы Купидон набирал высоту.</div>
-        <div>2. Уворачивайся от грозовых туч ⛈️ и лови сердца 💖 для ускорения доставки.</div>
-        <div>3. Доведи посылку до <strong>100%</strong>, чтобы подтвердить отправку в бот.</div>
+        <div>1. Веди пальцем или мышью по полю (или нажимай выше/ниже), чтобы проложить Купидону путь.</div>
+        <div>2. Огибай грозовые тучи ⛈️ и подбирай сердца 💖 (+2 ✨ за сердце).</div>
+        <div>3. Доведи доставку до <strong>100%</strong> (+5 ✨ за успешную доставку), чтобы отправить отчёт в бот.</div>
       </div>
 
       <button id="startFlightBtn" type="button" class="btn-primary w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
-        🚀 Купидон, на взлёт! Начать доставку
+        🚀 Указать путь и начать доставку
       </button>
     </section>
 
-    <!-- ЭКРАН 2: МИНИ-ИГРА ПОЛЁТА И СПАСЕНИЯ ПОСЫЛКИ -->
+    <!-- ЭКРАН 2: МИНИ-ИГРА ПРОКЛАДКИ ПУТИ -->
     <section id="screen-game" class="hidden bg-white border border-cupid-blush rounded-3xl p-4 shadow-md space-y-3">
       <div class="flex items-center justify-between text-xs font-black text-cupid-dark bg-cupid-blushSoft/75 p-2.5 rounded-2xl border border-cupid-blush">
         <span>📦 Доставка: <span id="progressText">0</span>%</span>
         <span>💖 Сердец: <span id="heartsText">0</span></span>
-        <span>✨ Награда: +<span id="runStarsText">0</span></span>
+        <span>✨ За полёт: +<span id="runStarsText">0</span></span>
       </div>
 
       <div class="w-full h-2.5 rounded-full bg-cupid-blushSoft border border-cupid-blush overflow-hidden">
@@ -156,12 +156,17 @@
       </div>
 
       <div class="rounded-2xl overflow-hidden border-2 border-cupid-burgundy/60 bg-cupid-dark shadow-inner">
-        <canvas id="gameCanvas" width="380" height="230" class="w-full h-auto block cursor-pointer"></canvas>
+        <canvas id="gameCanvas" width="380" height="236" class="w-full h-auto block cursor-crosshair touch-none"></canvas>
       </div>
 
-      <button id="flapBtn" type="button" class="btn-primary w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
-        💘 Взмахнуть крыльями
-      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="steerUpBtn" type="button" class="btn-primary py-2.5 px-3 rounded-2xl text-xs font-black cursor-pointer">
+          ⬆️ Выше туч
+        </button>
+        <button id="steerDownBtn" type="button" class="btn-primary py-2.5 px-3 rounded-2xl text-xs font-black cursor-pointer">
+          ⬇️ Ниже туч
+        </button>
+      </div>
     </section>
 
     <!-- ЭКРАН 3: ПОСЫЛКА ДОСТАВЛЕНА И ОТПРАВЛЕНА -->
@@ -174,7 +179,7 @@
         Посылка спасена и доставлена!
       </h2>
       <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Купидон обошёл все преграды и доставил посылку в целости. Заработано звёздочек за полёт: <strong id="finalStarsText">0</strong> ✨.
+        Купидон обошёл грозовые тучи и прилетел с посылкой. Заработано звёздочек за полёт: <strong id="finalStarsText">0</strong> ✨.
       </p>
       <div id="sendStatusBox" class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush text-xs font-extrabold text-cupid-dark">
         Данные о доставке готовы к отправке.
@@ -200,32 +205,44 @@
     const screenAlert = document.getElementById('screen-alert');
     const screenGame = document.getElementById('screen-game');
     const screenDone = document.getElementById('screen-done');
+    const canvas = document.getElementById('gameCanvas');
 
     const W = 380;
-    const H = 230;
-    const TOP_Y = 18;
-    const BOT_Y = H - 20;
+    const H = 236;
+    const TOP_Y = 20;
+    const BOT_Y = H - 22;
+
+    // Умеренный, спокойный темп игры и честные награды
+    const PROGRESS_STEP_PER_FRAME = 0.14; // ~12 секунд до 100%
+    const HAZARD_SPEED = 1.65;
+    const HEART_SPEED = 1.55;
+    const STARS_PER_HEART = 2;
+    const STARS_FOR_DELIVERY = 5;
 
     let animId = null;
     let isRunning = false;
     let isCrashed = false;
+    let deliveryBonusClaimed = false;
     let progress = 0;
     let heartsCount = 0;
     let totalStars = 0;
     let runStars = 0;
-    let hazardTimer = 26;
-    let heartTimer = 48;
+    let hazardTimer = 42;
+    let heartTimer = 78;
+    let pointerActive = false;
 
     const cupid = {
-      x: 64,
-      y: H / 2 - 14,
-      size: 28,
-      vy: 0,
+      x: 62,
+      y: H / 2,
+      targetX: 140,
+      targetY: H / 2,
+      size: 26,
     };
 
     let hazards = [];
     let hearts = [];
     let particles = [];
+    let pathPoints = [];
 
     function showScreen(name) {
       screenAlert.classList.toggle('hidden', name !== 'alert');
@@ -236,30 +253,33 @@
     function addParticles(x, y, color, count) {
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = 1.2 + Math.random() * 3.6;
+        const spd = 0.8 + Math.random() * 2.2;
         particles.push({
           x,
           y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          size: 3 + Math.random() * 3.5,
+          size: 3 + Math.random() * 3,
           color,
-          life: 22 + Math.round(Math.random() * 12),
+          life: 20 + Math.round(Math.random() * 10),
         });
       }
     }
 
     function resetGameState() {
-      cupid.y = H / 2 - 14;
-      cupid.vy = -2.0;
+      cupid.x = 62;
+      cupid.y = H / 2;
+      cupid.targetX = 150;
+      cupid.targetY = H / 2;
       hazards = [];
       hearts = [];
       particles = [];
+      pathPoints = [{ x: cupid.x, y: cupid.y }];
       progress = 0;
       heartsCount = 0;
       runStars = 0;
-      hazardTimer = 24;
-      heartTimer = 45;
+      hazardTimer = 38;
+      heartTimer = 70;
       isCrashed = false;
     }
 
@@ -277,7 +297,21 @@
       animId = requestAnimationFrame(gameLoop);
     }
 
-    function flap() {
+    function setWaypointFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+      if (typeof clientX !== 'number' || typeof clientY !== 'number') return;
+
+      const relX = ((clientX - rect.left) / rect.width) * W;
+      const relY = ((clientY - rect.top) / rect.height) * H;
+
+      cupid.targetX = Math.max(46, Math.min(W - 44, relX));
+      cupid.targetY = Math.max(TOP_Y, Math.min(BOT_Y, relY));
+    }
+
+    function nudgePath(dy) {
       if (isCrashed) {
         resetGameState();
         startLoop();
@@ -286,14 +320,17 @@
       if (!isRunning) {
         startLoop();
       }
-      cupid.vy = -5.5;
-      addParticles(cupid.x, cupid.y + cupid.size / 2, '#FADBE3', 6);
+      cupid.targetY = Math.max(TOP_Y, Math.min(BOT_Y, cupid.y + dy));
+      cupid.targetX = Math.min(W - 50, cupid.x + 28);
     }
 
     function finishDelivery() {
       stopLoop();
-      runStars += 15;
-      totalStars += 15;
+      if (!deliveryBonusClaimed) {
+        deliveryBonusClaimed = true;
+        runStars += STARS_FOR_DELIVERY;
+        totalStars += STARS_FOR_DELIVERY;
+      }
       document.getElementById('starsVal').textContent = String(totalStars);
       document.getElementById('finalStarsText').textContent = String(runStars);
       document.getElementById('sendStatusBox').textContent =
@@ -302,19 +339,19 @@
     }
 
     function updateGame() {
-      cupid.vy += 0.28;
-      cupid.y += cupid.vy;
+      // Плавное следование Купидона за указанным путём
+      cupid.y += (cupid.targetY - cupid.y) * 0.11;
+      cupid.x += (cupid.targetX - cupid.x) * 0.08;
 
-      if (cupid.y < TOP_Y) {
-        cupid.y = TOP_Y;
-        cupid.vy = 0;
-      }
-      if (cupid.y > BOT_Y - cupid.size) {
-        cupid.y = BOT_Y - cupid.size;
-        cupid.vy = -2.2;
-      }
+      cupid.y = Math.max(TOP_Y, Math.min(BOT_Y, cupid.y));
+      cupid.x = Math.max(42, Math.min(W - 44, cupid.x));
 
-      progress = Math.min(100, progress + 0.35);
+      pathPoints.push({ x: cupid.x, y: cupid.y });
+      if (pathPoints.length > 26) pathPoints.shift();
+      pathPoints.forEach((p) => { p.x -= 1.2; });
+      pathPoints = pathPoints.filter((p) => p.x > 0);
+
+      progress = Math.min(100, progress + PROGRESS_STEP_PER_FRAME);
       if (progress >= 100) {
         progress = 100;
         finishDelivery();
@@ -323,33 +360,33 @@
 
       hazardTimer -= 1;
       if (hazardTimer <= 0) {
-        const hy = TOP_Y + 22 + Math.random() * (BOT_Y - TOP_Y - 54);
+        const hy = TOP_Y + 24 + Math.random() * (BOT_Y - TOP_Y - 48);
         hazards.push({
-          x: W + 18,
+          x: W + 20,
           y: hy,
-          r: 12,
-          vx: 3.1 + (progress / 100) * 1.3,
+          r: 13,
+          vx: HAZARD_SPEED,
         });
-        hazardTimer = Math.max(36, Math.round(54 - (progress / 100) * 14));
+        hazardTimer = 58 + Math.round(Math.random() * 20);
       }
 
       heartTimer -= 1;
       if (heartTimer <= 0) {
-        const sy = TOP_Y + 24 + Math.random() * (BOT_Y - TOP_Y - 56);
+        const sy = TOP_Y + 26 + Math.random() * (BOT_Y - TOP_Y - 52);
         hearts.push({
           x: W + 20,
           y: sy,
-          r: 11,
-          vx: 2.9,
+          r: 12,
+          vx: HEART_SPEED,
           collected: false,
         });
-        heartTimer = 60;
+        heartTimer = 85 + Math.round(Math.random() * 25);
       }
 
       hazards.forEach((h) => { h.x -= h.vx; });
       hearts.forEach((hr) => { hr.x -= hr.vx; });
-      hazards = hazards.filter((h) => h.x + h.r > -20);
-      hearts = hearts.filter((hr) => hr.x + hr.r > -20 && !hr.collected);
+      hazards = hazards.filter((h) => h.x + h.r > -24);
+      hearts = hearts.filter((hr) => hr.x + hr.r > -24 && !hr.collected);
 
       particles.forEach((pt) => {
         pt.x += pt.vx;
@@ -358,26 +395,24 @@
       });
       particles = particles.filter((pt) => pt.life > 0);
 
-      const cx = cupid.x + cupid.size / 2;
-      const cy = cupid.y + cupid.size / 2;
-
+      // Сбор сердец (+2 ✨ за каждое сердце)
       for (let i = 0; i < hearts.length; i++) {
         const hr = hearts[i];
-        if (!hr.collected && Math.hypot(cx - hr.x, cy - hr.y) < cupid.size * 0.65 + hr.r) {
+        if (!hr.collected && Math.hypot(cupid.x - hr.x, cupid.y - hr.y) < 22) {
           hr.collected = true;
           heartsCount += 1;
-          runStars += 5;
-          totalStars += 5;
-          progress = Math.min(100, progress + 6);
-          addParticles(hr.x, hr.y, '#FFD166', 10);
+          runStars += STARS_PER_HEART;
+          totalStars += STARS_PER_HEART;
+          addParticles(hr.x, hr.y, '#FFD166', 8);
         }
       }
 
+      // Столкновение с грозовой тучей
       for (let j = 0; j < hazards.length; j++) {
         const hz = hazards[j];
-        if (Math.hypot(cx - hz.x, cy - hz.y) < cupid.size * 0.45 + hz.r * 0.78) {
+        if (Math.hypot(cupid.x - hz.x, cupid.y - hz.y) < 19) {
           isCrashed = true;
-          addParticles(cx, cy, '#FF3366', 20);
+          addParticles(cupid.x, cupid.y, '#FF3366', 18);
           stopLoop();
           break;
         }
@@ -385,9 +420,8 @@
     }
 
     function drawGame() {
-      const canvas = document.getElementById('gameCanvas');
-      if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, '#240610');
@@ -395,7 +429,30 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Финишная линия доставки
+      // Линия проложенного пути
+      if (pathPoints.length > 1) {
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+        for (let i = 1; i < pathPoints.length; i++) {
+          ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Метка точки назначения, куда ведём Купидона
+      if (isRunning) {
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cupid.targetX, cupid.targetY, 9, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Линия финиша доставки
       ctx.strokeStyle = 'rgba(255, 209, 102, 0.5)';
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
@@ -404,6 +461,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
+      // Сердца
       hearts.forEach((hr) => {
         ctx.font = '18px Inter, sans-serif';
         ctx.textAlign = 'center';
@@ -411,19 +469,21 @@
         ctx.fillText('💖', hr.x, hr.y);
       });
 
+      // Грозовые тучи
       hazards.forEach((hz) => {
-        ctx.fillStyle = 'rgba(255, 51, 102, 0.22)';
+        ctx.fillStyle = 'rgba(255, 51, 102, 0.2)';
         ctx.beginPath();
         ctx.arc(hz.x, hz.y, hz.r + 3, 0, Math.PI * 2);
         ctx.fill();
-        ctx.font = '18px Inter, sans-serif';
+        ctx.font = '20px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('⛈️', hz.x, hz.y);
       });
 
+      // Искры
       particles.forEach((pt) => {
-        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / 22));
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / 20));
         ctx.fillStyle = pt.color;
         ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
       });
@@ -433,26 +493,26 @@
       ctx.font = '24px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('💘', cupid.x + cupid.size / 2, cupid.y + cupid.size / 2);
+      ctx.fillText('💘', cupid.x, cupid.y);
 
-      ctx.font = '16px Inter, sans-serif';
-      ctx.fillText('🎁', cupid.x - 13, cupid.y + cupid.size / 2 + 2);
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('🎁', cupid.x - 15, cupid.y + 2);
 
       if (!isRunning) {
-        ctx.fillStyle = 'rgba(25, 4, 11, 0.76)';
+        ctx.fillStyle = 'rgba(25, 4, 11, 0.78)';
         ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = '#FFF9F5';
         ctx.font = '900 14px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(
-          isCrashed ? '⛈️ Шторм сбил Купидона с курса!' : 'Нажми или тапни, чтобы начать полёт',
+          isCrashed ? '⛈️ Грозовая туча задела Купидона!' : 'Веди по полю или тапни, чтобы указать путь',
           W / 2,
           H / 2 - 11
         );
         ctx.fillStyle = '#FFD166';
         ctx.font = '700 11px Inter, sans-serif';
         ctx.fillText(
-          isCrashed ? 'Тапни, чтобы взлететь заново и довезти посылку' : 'Уворачивайся от ⛈️ и собирай 💖 до 100%',
+          isCrashed ? 'Нажми или тапни, чтобы попробовать обойти тучи снова' : 'Огибай ⛈️ и бери 💖 (+2 ✨ за сердце, +5 ✨ за доставку)',
           W / 2,
           H / 2 + 12
         );
@@ -480,21 +540,40 @@
       startLoop();
     });
 
-    document.getElementById('flapBtn').addEventListener('pointerdown', (e) => {
+    canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      flap();
+      if (isCrashed) {
+        resetGameState();
+        startLoop();
+        return;
+      }
+      if (!isRunning) {
+        startLoop();
+      }
+      pointerActive = true;
+      setWaypointFromEvent(e);
     });
 
-    document.getElementById('gameCanvas').addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      flap();
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointerActive || !isRunning) return;
+      setWaypointFromEvent(e);
     });
+
+    window.addEventListener('pointerup', () => {
+      pointerActive = false;
+    });
+
+    document.getElementById('steerUpBtn').addEventListener('click', () => nudgePath(-34));
+    document.getElementById('steerDownBtn').addEventListener('click', () => nudgePath(34));
 
     window.addEventListener('keydown', (e) => {
       if (screenGame.classList.contains('hidden')) return;
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (e.key === 'ArrowUp' || e.key === 'KeyW') {
         e.preventDefault();
-        flap();
+        nudgePath(-28);
+      } else if (e.key === 'ArrowDown' || e.key === 'KeyS') {
+        e.preventDefault();
+        nudgePath(28);
       }
     });
 
