@@ -268,7 +268,7 @@
     const cupid = { x: 66, y: H / 2, r: 13 };
 
     let obstacles = [];
-    let bonuses = []; // { x, y, r, kind: 'letter' | 'rose', vx, collected }
+    let bonuses = [];
     let sparkles = [];
     let floatingTexts = [];
 
@@ -393,7 +393,6 @@
         return;
       }
 
-      // Постепенное усложнение во второй половине пути
       const speedScale = 1 + (progress / 100) * 0.35;
 
       obstacleTimer -= 1;
@@ -443,7 +442,6 @@
       });
       floatingTexts = floatingTexts.filter((ft) => ft.life > 0);
 
-      // Подбор бонусов
       for (let i = 0; i < bonuses.length; i++) {
         const b = bonuses[i];
         if (!b.collected && Math.hypot(cupid.x - b.x, cupid.y - b.y) < cupid.r + b.r + 3) {
@@ -477,7 +475,6 @@
         }
       }
 
-      // Столкновение с препятствиями
       if (invulnFrames === 0) {
         for (let j = 0; j < obstacles.length; j++) {
           const o = obstacles[j];
@@ -570,7 +567,6 @@
       });
       ctx.globalAlpha = 1;
 
-      // Аура щита вокруг Купидона
       if (hasShield) {
         ctx.strokeStyle = 'rgba(155, 246, 255, 0.85)';
         ctx.lineWidth = 2;
@@ -665,13 +661,19 @@
         letters: lettersCount,
         stars_earned: runStars,
       });
+
       try {
-        if (tg && typeof tg.sendData === 'function') {
+        if (tg && typeof tg.sendData === 'function' && tg.initDataUnsafe && tg.initDataUnsafe.user) {
           tg.sendData(payload);
+          if (typeof tg.close === 'function') {
+            tg.close();
+          }
+          return;
         }
       } catch (e) {}
+
       document.getElementById('sendStatusBox').textContent =
-        '💌 Отчёт о доставке отправлен в бот!';
+        `Откройте мини-игру через кнопку в клавиатуре Telegram, чтобы бот принял отчёт (${payload}).`;
     });
 
     document.getElementById('replayBtn').addEventListener('click', () => {
