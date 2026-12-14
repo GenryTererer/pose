@@ -205,14 +205,11 @@
       <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
         Посылка 🎁 успешно доставлена к месту назначения. Заработано звёздочек: <strong id="finalStarsText">0</strong> ✨.
       </p>
-      <div id="sendStatusBox" class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush text-xs font-extrabold text-cupid-dark break-all">
-        Отчёт готов к отправке в бот.
+      <div id="sendStatusBox" class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush text-xs font-extrabold text-cupid-dark break-words whitespace-pre-line">
+        Скопируй и отправь в чат с ботом.
       </div>
-      <button id="sendResultBtn" type="button" class="btn-gold w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
-        💌 Отправить отчёт в бот
-      </button>
-      <button id="copyResultBtn" type="button" class="arcade-btn w-full py-3 px-4 rounded-2xl text-xs font-black cursor-pointer">
-        📋 Скопировать отчёт (если не отправилось — отправь в чат боту)
+      <button id="copyResultBtn" type="button" class="btn-gold w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
+        📋 Скопировать
       </button>
       <button id="replayBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-cupid-blushSoft text-cupid-burgundy text-xs font-extrabold cursor-pointer">
         Сыграть ещё раз
@@ -369,7 +366,7 @@
       document.getElementById('starsVal').textContent = String(totalStars);
       document.getElementById('finalStarsText').textContent = String(runStars);
       document.getElementById('sendStatusBox').textContent =
-        `Отчёт: ${buildCopyReportText()}`;
+        `Скопируй и отправь в чат с ботом:\n${buildCopyReportText()}`;
       showScreen('done');
     }
 
@@ -659,30 +656,6 @@
       if (e.key === 'ArrowRight') heldDirs.right = false;
     });
 
-    document.getElementById('sendResultBtn').addEventListener('click', () => {
-      const reportText = buildCopyReportText();
-      const payload = JSON.stringify({
-        type: 'cupid_delivery_rescued',
-        delivered: true,
-        progress: 100,
-        letters: lettersCount,
-        stars_earned: runStars,
-      });
-
-      try {
-        if (tg && typeof tg.sendData === 'function' && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-          tg.sendData(payload);
-          if (typeof tg.close === 'function') {
-            tg.close();
-          }
-          return;
-        }
-      } catch (e) {}
-
-      document.getElementById('sendStatusBox').textContent =
-        `Автоотправка недоступна в этом окне. Скопируй кнопкой ниже и отправь в чат боту:\n${reportText}`;
-    });
-
     document.getElementById('copyResultBtn').addEventListener('click', async () => {
       const reportText = buildCopyReportText();
       try {
@@ -697,10 +670,10 @@
           document.body.removeChild(tmp);
         }
         document.getElementById('sendStatusBox').textContent =
-          `✅ Скопировано! Вставь и отправь сообщение в чат боту:\n${reportText}`;
+          `✅ Скопировано! Отправь в чат с ботом:\n${reportText}`;
       } catch (e) {
         document.getElementById('sendStatusBox').textContent =
-          `Скопируй вручную и отправь в чат боту:\n${reportText}`;
+          `Скопируй вручную и отправь в чат с ботом:\n${reportText}`;
       }
     });
 
