@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Посылка в опасности — Доставка Купидона</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cupid: {
+              dark: '#3E0D1C',
+              burgundy: '#721833',
+              wine: '#942244',
+              rose: '#D95A7D',
+              blush: '#FADBE3',
+              blushSoft: '#FDF0F4',
+              cream: '#FFF9F5',
+              gold: '#CF8C25',
+              goldLight: '#FDF0D5',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #fffdfb 0%, #fff9f5 55%, #fadbe3 100%);
+      color: #3E0D1C;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #982447 0%, #721833 100%);
+      color: #FFF9F5;
+      border: 1px solid rgba(255, 249, 245, 0.35);
+      box-shadow: 0 5px 0 #3E0D1C, 0 10px 20px rgba(62, 13, 28, 0.22);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3E0D1C;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #F3B649 0%, #CF8C25 100%);
+      color: #3E0D1C;
+      border: 1px solid rgba(255, 249, 245, 0.7);
+      box-shadow: 0 5px 0 #7B4E0C, 0 10px 20px rgba(207, 140, 37, 0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-gold:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #7B4E0C;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Шапка статуса -->
+    <header class="bg-white/95 border border-cupid-blush rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-cupid-blushSoft border border-cupid-blush flex items-center justify-center text-xl shrink-0 animate-float">
+          💘
+        </div>
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-cupid-burgundy/75">
+            Служба доставки Купидона
+          </div>
+          <div class="text-sm font-black text-cupid-dark truncate">
+            Ваша посылка в опасности!
+          </div>
+        </div>
+      </div>
+
+      <div class="px-3 py-1.5 rounded-xl bg-cupid-goldLight border border-cupid-gold/60 text-xs font-black text-cupid-dark shrink-0">
+        ✨ <span id="starsVal">0</span>
+      </div>
+    </header>
+
+    <!-- ЭКРАН 1: ТРЕВОГА И ВЫЛЕТ КУПИДОНА -->
+    <section id="screen-alert" class="bg-white border border-cupid-blush rounded-3xl p-5 shadow-md space-y-4">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-black text-cupid-burgundy">
+        🚨 СИГНАЛ ТРЕВОГИ • ДОСТАВКА НАЧАЛАСЬ
+      </div>
+
+      <h1 class="text-xl font-black text-cupid-dark leading-snug">
+        Посылка с подарками в опасности!
+      </h1>
+
+      <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
+        Квест завершён, посылки упакованы и Купидон уже взлетел на доставку. Но по пути поднялся штормовой ветер, налетели грозовые тучи и шипы — помоги Купидону удержать курс и довезти заказ до получателя!
+      </p>
+
+      <div class="p-3.5 rounded-2xl bg-cupid-blushSoft/70 border border-cupid-blush space-y-2 text-xs font-bold text-cupid-dark">
+        <div>1. Тапай по экрану, жми кнопку или <strong>Space</strong>, чтобы Купидон набирал высоту.</div>
+        <div>2. Уворачивайся от грозовых туч ⛈️ и лови сердца 💖 для ускорения доставки.</div>
+        <div>3. Доведи посылку до <strong>100%</strong>, чтобы подтвердить отправку в бот.</div>
+      </div>
+
+      <button id="startFlightBtn" type="button" class="btn-primary w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
+        🚀 Купидон, на взлёт! Начать доставку
+      </button>
+    </section>
+
+    <!-- ЭКРАН 2: МИНИ-ИГРА ПОЛЁТА И СПАСЕНИЯ ПОСЫЛКИ -->
+    <section id="screen-game" class="hidden bg-white border border-cupid-blush rounded-3xl p-4 shadow-md space-y-3">
+      <div class="flex items-center justify-between text-xs font-black text-cupid-dark bg-cupid-blushSoft/75 p-2.5 rounded-2xl border border-cupid-blush">
+        <span>📦 Доставка: <span id="progressText">0</span>%</span>
+        <span>💖 Сердец: <span id="heartsText">0</span></span>
+        <span>✨ Награда: +<span id="runStarsText">0</span></span>
+      </div>
+
+      <div class="w-full h-2.5 rounded-full bg-cupid-blushSoft border border-cupid-blush overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-cupid-rose to-cupid-gold transition-all duration-100" style="width: 0%"></div>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border-2 border-cupid-burgundy/60 bg-cupid-dark shadow-inner">
+        <canvas id="gameCanvas" width="380" height="230" class="w-full h-auto block cursor-pointer"></canvas>
+      </div>
+
+      <button id="flapBtn" type="button" class="btn-primary w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
+        💘 Взмахнуть крыльями
+      </button>
+    </section>
+
+    <!-- ЭКРАН 3: ПОСЫЛКА ДОСТАВЛЕНА И ОТПРАВЛЕНА -->
+    <section id="screen-done" class="hidden bg-white border border-cupid-blush rounded-3xl p-5 shadow-md text-center space-y-3.5">
+      <div class="text-4xl animate-float">📦💖🎉</div>
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-800">
+        ✅ ДОСТАВКА УСПЕШНО ЗАВЕРШЕНА
+      </div>
+      <h2 class="text-xl font-black text-cupid-dark">
+        Посылка спасена и доставлена!
+      </h2>
+      <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
+        Купидон обошёл все преграды и доставил посылку в целости. Заработано звёздочек за полёт: <strong id="finalStarsText">0</strong> ✨.
+      </p>
+      <div id="sendStatusBox" class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush text-xs font-extrabold text-cupid-dark">
+        Данные о доставке готовы к отправке.
+      </div>
+      <button id="sendResultBtn" type="button" class="btn-gold w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
+        💌 Отправить отчёт о доставке в бот
+      </button>
+      <button id="replayBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-cupid-blushSoft text-cupid-burgundy text-xs font-extrabold cursor-pointer">
+        Полететь ещё раз
+      </button>
+    </section>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    try {
+      if (tg) {
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+      }
+    } catch (e) {}
+
+    const screenAlert = document.getElementById('screen-alert');
+    const screenGame = document.getElementById('screen-game');
+    const screenDone = document.getElementById('screen-done');
+
+    const W = 380;
+    const H = 230;
+    const TOP_Y = 18;
+    const BOT_Y = H - 20;
+
+    let animId = null;
+    let isRunning = false;
+    let isCrashed = false;
+    let progress = 0;
+    let heartsCount = 0;
+    let totalStars = 0;
+    let runStars = 0;
+    let hazardTimer = 26;
+    let heartTimer = 48;
+
+    const cupid = {
+      x: 64,
+      y: H / 2 - 14,
+      size: 28,
+      vy: 0,
+    };
+
+    let hazards = [];
+    let hearts = [];
+    let particles = [];
+
+    function showScreen(name) {
+      screenAlert.classList.toggle('hidden', name !== 'alert');
+      screenGame.classList.toggle('hidden', name !== 'game');
+      screenDone.classList.toggle('hidden', name !== 'done');
+    }
+
+    function addParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.2 + Math.random() * 3.6;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 3 + Math.random() * 3.5,
+          color,
+          life: 22 + Math.round(Math.random() * 12),
+        });
+      }
+    }
+
+    function resetGameState() {
+      cupid.y = H / 2 - 14;
+      cupid.vy = -2.0;
+      hazards = [];
+      hearts = [];
+      particles = [];
+      progress = 0;
+      heartsCount = 0;
+      runStars = 0;
+      hazardTimer = 24;
+      heartTimer = 45;
+      isCrashed = false;
+    }
+
+    function stopLoop() {
+      isRunning = false;
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    }
+
+    function startLoop() {
+      if (isRunning) return;
+      isRunning = true;
+      animId = requestAnimationFrame(gameLoop);
+    }
+
+    function flap() {
+      if (isCrashed) {
+        resetGameState();
+        startLoop();
+        return;
+      }
+      if (!isRunning) {
+        startLoop();
+      }
+      cupid.vy = -5.5;
+      addParticles(cupid.x, cupid.y + cupid.size / 2, '#FADBE3', 6);
+    }
+
+    function finishDelivery() {
+      stopLoop();
+      runStars += 15;
+      totalStars += 15;
+      document.getElementById('starsVal').textContent = String(totalStars);
+      document.getElementById('finalStarsText').textContent = String(runStars);
+      document.getElementById('sendStatusBox').textContent =
+        `Посылка доставлена на 100%! Собрано сердец: ${heartsCount}, звёздочек: +${runStars} ✨.`;
+      showScreen('done');
+    }
+
+    function updateGame() {
+      cupid.vy += 0.28;
+      cupid.y += cupid.vy;
+
+      if (cupid.y < TOP_Y) {
+        cupid.y = TOP_Y;
+        cupid.vy = 0;
+      }
+      if (cupid.y > BOT_Y - cupid.size) {
+        cupid.y = BOT_Y - cupid.size;
+        cupid.vy = -2.2;
+      }
+
+      progress = Math.min(100, progress + 0.35);
+      if (progress >= 100) {
+        progress = 100;
+        finishDelivery();
+        return;
+      }
+
+      hazardTimer -= 1;
+      if (hazardTimer <= 0) {
+        const hy = TOP_Y + 22 + Math.random() * (BOT_Y - TOP_Y - 54);
+        hazards.push({
+          x: W + 18,
+          y: hy,
+          r: 12,
+          vx: 3.1 + (progress / 100) * 1.3,
+        });
+        hazardTimer = Math.max(36, Math.round(54 - (progress / 100) * 14));
+      }
+
+      heartTimer -= 1;
+      if (heartTimer <= 0) {
+        const sy = TOP_Y + 24 + Math.random() * (BOT_Y - TOP_Y - 56);
+        hearts.push({
+          x: W + 20,
+          y: sy,
+          r: 11,
+          vx: 2.9,
+          collected: false,
+        });
+        heartTimer = 60;
+      }
+
+      hazards.forEach((h) => { h.x -= h.vx; });
+      hearts.forEach((hr) => { hr.x -= hr.vx; });
+      hazards = hazards.filter((h) => h.x + h.r > -20);
+      hearts = hearts.filter((hr) => hr.x + hr.r > -20 && !hr.collected);
+
+      particles.forEach((pt) => {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= 1;
+      });
+      particles = particles.filter((pt) => pt.life > 0);
+
+      const cx = cupid.x + cupid.size / 2;
+      const cy = cupid.y + cupid.size / 2;
+
+      for (let i = 0; i < hearts.length; i++) {
+        const hr = hearts[i];
+        if (!hr.collected && Math.hypot(cx - hr.x, cy - hr.y) < cupid.size * 0.65 + hr.r) {
+          hr.collected = true;
+          heartsCount += 1;
+          runStars += 5;
+          totalStars += 5;
+          progress = Math.min(100, progress + 6);
+          addParticles(hr.x, hr.y, '#FFD166', 10);
+        }
+      }
+
+      for (let j = 0; j < hazards.length; j++) {
+        const hz = hazards[j];
+        if (Math.hypot(cx - hz.x, cy - hz.y) < cupid.size * 0.45 + hz.r * 0.78) {
+          isCrashed = true;
+          addParticles(cx, cy, '#FF3366', 20);
+          stopLoop();
+          break;
+        }
+      }
+    }
+
+    function drawGame() {
+      const canvas = document.getElementById('gameCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#240610');
+      grad.addColorStop(1, '#64152F');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Финишная линия доставки
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.5)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(W - 22, 10);
+      ctx.lineTo(W - 22, H - 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      hearts.forEach((hr) => {
+        ctx.font = '18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💖', hr.x, hr.y);
+      });
+
+      hazards.forEach((hz) => {
+        ctx.fillStyle = 'rgba(255, 51, 102, 0.22)';
+        ctx.beginPath();
+        ctx.arc(hz.x, hz.y, hz.r + 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⛈️', hz.x, hz.y);
+      });
+
+      particles.forEach((pt) => {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / 22));
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      });
+      ctx.globalAlpha = 1;
+
+      // Купидон и посылка
+      ctx.font = '24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💘', cupid.x + cupid.size / 2, cupid.y + cupid.size / 2);
+
+      ctx.font = '16px Inter, sans-serif';
+      ctx.fillText('🎁', cupid.x - 13, cupid.y + cupid.size / 2 + 2);
+
+      if (!isRunning) {
+        ctx.fillStyle = 'rgba(25, 4, 11, 0.76)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#FFF9F5';
+        ctx.font = '900 14px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          isCrashed ? '⛈️ Шторм сбил Купидона с курса!' : 'Нажми или тапни, чтобы начать полёт',
+          W / 2,
+          H / 2 - 11
+        );
+        ctx.fillStyle = '#FFD166';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.fillText(
+          isCrashed ? 'Тапни, чтобы взлететь заново и довезти посылку' : 'Уворачивайся от ⛈️ и собирай 💖 до 100%',
+          W / 2,
+          H / 2 + 12
+        );
+      }
+
+      document.getElementById('progressText').textContent = String(Math.floor(progress));
+      document.getElementById('progressBar').style.width = `${progress}%`;
+      document.getElementById('heartsText').textContent = String(heartsCount);
+      document.getElementById('runStarsText').textContent = String(runStars);
+      document.getElementById('starsVal').textContent = String(totalStars);
+    }
+
+    function gameLoop() {
+      updateGame();
+      drawGame();
+      if (isRunning) {
+        animId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    document.getElementById('startFlightBtn').addEventListener('click', () => {
+      resetGameState();
+      showScreen('game');
+      drawGame();
+      startLoop();
+    });
+
+    document.getElementById('flapBtn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      flap();
+    });
+
+    document.getElementById('gameCanvas').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      flap();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (screenGame.classList.contains('hidden')) return;
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        flap();
+      }
+    });
+
+    document.getElementById('sendResultBtn').addEventListener('click', () => {
+      const payload = JSON.stringify({
+        type: 'cupid_delivery_rescued',
+        delivered: true,
+        progress: 100,
+        hearts: heartsCount,
+        stars_earned: runStars,
+      });
+      try {
+        if (tg && typeof tg.sendData === 'function') {
+          tg.sendData(payload);
+        }
+      } catch (e) {}
+      document.getElementById('sendStatusBox').textContent =
+        '💌 Отчёт о спасённой и доставленной посылке отправлен в бот!';
+    });
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      resetGameState();
+      showScreen('game');
+      drawGame();
+      startLoop();
+    });
+  </script>
+</body>
+</html>
