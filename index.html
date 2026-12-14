@@ -105,7 +105,7 @@
         </div>
         <div class="min-w-0">
           <div class="text-[10px] font-extrabold uppercase tracking-wider text-cupid-burgundy/75">
-            Аркада Купидона • Доставка
+            Аркада Купидона • Доставка (~1 мин)
           </div>
           <div class="text-sm font-black text-cupid-dark truncate">
             Посылка в пути 🎁
@@ -121,21 +121,21 @@
     <!-- Экран 1: Старт -->
     <section id="screen-alert" class="bg-white/95 border border-cupid-blush rounded-3xl p-5 shadow-md space-y-3.5">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cupid-blushSoft border border-cupid-blush text-[11px] font-black text-cupid-burgundy">
-        🏹 КУПИДОН ВЗЛЕТАЕТ С ПОСЫЛКОЙ
+        🏹 ДОЛГИЙ ПЕРЕЛЁТ ЧЕРЕЗ ГРОЗОВОЕ НЕБО
       </div>
 
       <h1 class="text-xl font-black text-cupid-dark leading-snug">
-        Помоги Купидону обойти преграды и довезти посылку!
+        Доведи Купидона и посылку через шторм!
       </h1>
 
       <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Наш купидошка 👼 уже несёт твою посылку 🎁 через вечернее небо. Управляй им стрелочками, огибай молнии ⚡ и вихри 🌪️, собирай любовные письма 💌 и доведи доставку до конца.
+        Полёт занимает около минуты — управляй Купидоном стрелками, береги прочность посылки и собирай бонусы, чтобы долететь быстрее.
       </p>
 
       <div class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush space-y-1.5 text-xs font-bold text-cupid-dark">
-        <div>• Управляй стрелками на экране или на клавиатуре (⬆️ ⬇️ ⬅️ ➡️).</div>
-        <div>• Обходи ⚡ и 🌪️ — посылка крепкая, при столкновении просто отбрасывает назад, а не обрывает всё сразу.</div>
-        <div>• За каждое письмо 💌 даётся +1 ✨, за доставку на 100% — +3 ✨.</div>
+        <div>• <strong>Угрозы (⚡ / 🌪️):</strong> отнимают 1 из 3 сердец прочности ❤️ и отбрасывают на -10% пути. Потеряешь все 3 ❤️ — рейс сорвётся!</div>
+        <div>• <strong>Письмо (💌):</strong> ускоряет полёт на <strong>+4%</strong> и даёт +1 ✨ (макс. 10 ✨ за письма).</div>
+        <div>• <strong>Роза (🌹):</strong> чинит +1 ❤️ прочности или ставит защитный щит 🛡️ от следующей молнии.</div>
       </div>
 
       <button id="startFlightBtn" type="button" class="arcade-btn w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
@@ -146,20 +146,24 @@
     <!-- Экран 2: Игровой автомат -->
     <section id="screen-game" class="hidden bg-white/95 border border-cupid-blush rounded-3xl p-3.5 shadow-md space-y-2.5">
       <div class="flex items-center justify-between text-xs font-black text-cupid-dark bg-cupid-blushSoft/80 px-3 py-2 rounded-2xl border border-cupid-blush">
+        <span id="livesText">❤️❤️❤️</span>
         <span>🎁 Путь: <span id="progressText">0</span>%</span>
-        <span>💌 Писем: <span id="lettersText">0</span></span>
         <span>✨ Полёт: +<span id="runStarsText">0</span></span>
       </div>
 
-      <div class="w-full h-2 rounded-full bg-cupid-blushSoft border border-cupid-blush overflow-hidden">
+      <div class="w-full h-2.5 rounded-full bg-cupid-blushSoft border border-cupid-blush overflow-hidden">
         <div id="progressBar" class="h-full bg-gradient-to-r from-cupid-rose via-pink-400 to-cupid-gold transition-all duration-100" style="width: 0%"></div>
       </div>
 
       <div class="rounded-2xl overflow-hidden border-2 border-cupid-burgundy/50 shadow-inner">
-        <canvas id="gameCanvas" width="380" height="220" class="w-full h-auto block"></canvas>
+        <canvas id="gameCanvas" width="380" height="224" class="w-full h-auto block"></canvas>
       </div>
 
-      <!-- Кнопки-стрелочки в стиле игрового автомата -->
+      <div id="eventTicker" class="text-center text-[11px] font-extrabold text-cupid-burgundy min-h-[16px]">
+        Управляй стрелками: 💌 ускоряет путь, 🌹 даёт щит/❤️
+      </div>
+
+      <!-- Кнопки-стрелочки -->
       <div class="pt-0.5 select-none">
         <div class="grid grid-cols-3 gap-1.5 max-w-[220px] mx-auto">
           <div></div>
@@ -172,7 +176,24 @@
       </div>
     </section>
 
-    <!-- Экран 3: Доставка завершена -->
+    <!-- Экран 3: Проигрыш (потеряны 3 сердца) -->
+    <section id="screen-fail" class="hidden bg-white/95 border border-cupid-blush rounded-3xl p-5 shadow-md text-center space-y-3.5">
+      <div class="text-4xl">⛈️📦💔</div>
+      <div class="inline-block px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-black text-cupid-burgundy">
+        ⚠️ ПОСЫЛКА ПОПАЛА В ШТОРМ
+      </div>
+      <h2 class="text-xl font-black text-cupid-dark">
+        Шторм сбил Купидона на <span id="failProgressText">0</span>% пути!
+      </h2>
+      <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
+        Молнии и вихри исчерпали весь запас прочности посылки. Попробуй пройти маршрут ещё раз — собирай розы 🌹 для защиты и письма 💌 для ускорения!
+      </p>
+      <button id="retryAfterFailBtn" type="button" class="arcade-btn w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
+        🔄 Вылететь заново
+      </button>
+    </section>
+
+    <!-- Экран 4: Доставка завершена -->
     <section id="screen-done" class="hidden bg-white/95 border border-cupid-blush rounded-3xl p-5 shadow-md text-center space-y-3.5">
       <div class="text-4xl animate-float">👼🎁💘</div>
       <div class="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-800">
@@ -182,7 +203,7 @@
         Купидон благополучно долетел!
       </h2>
       <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Посылка 🎁 успешно доставлена к месту назначения. Заработано звёздочек за полёт: <strong id="finalStarsText">0</strong> ✨.
+        Посылка 🎁 успешно доставлена к месту назначения. Заработано звёздочек: <strong id="finalStarsText">0</strong> ✨.
       </p>
       <div id="sendStatusBox" class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush text-xs font-extrabold text-cupid-dark">
         Отчёт готов к отправке в бот.
@@ -207,52 +228,49 @@
 
     const screenAlert = document.getElementById('screen-alert');
     const screenGame = document.getElementById('screen-game');
+    const screenFail = document.getElementById('screen-fail');
     const screenDone = document.getElementById('screen-done');
     const canvas = document.getElementById('gameCanvas');
 
     const W = 380;
-    const H = 220;
+    const H = 224;
     const MIN_X = 34;
     const MAX_X = W - 46;
     const MIN_Y = 26;
     const MAX_Y = H - 26;
 
-    // Спокойный темп: ~28 секунд плавного полёта до 100%
-    const PROGRESS_PER_FRAME = 0.06;
-    const MOVE_SPEED = 2.6;
-    const OBSTACLE_SPEED = 1.15;
-    const LETTER_SPEED = 1.1;
+    // ~60 секунд чистого полёта (0.028 * 60 FPS ≈ 1.68%/сек)
+    const PROGRESS_PER_FRAME = 0.028;
+    const MOVE_SPEED = 2.65;
+    const OBSTACLE_SPEED = 1.25;
+    const BONUS_SPEED = 1.15;
 
-    const STARS_PER_LETTER = 1;
-    const STARS_FOR_DELIVERY = 3;
+    const MAX_LIVES = 3;
+    const MAX_LETTER_STARS_PER_RUN = 10;
+    const STARS_FOR_DELIVERY = 5;
 
     let animId = null;
     let isRunning = false;
     let deliveryClaimed = false;
     let progress = 0;
+    let lives = MAX_LIVES;
+    let hasShield = false;
     let lettersCount = 0;
+    let letterStarsInRun = 0;
     let totalStars = 0;
     let runStars = 0;
-    let obstacleTimer = 70;
-    let letterTimer = 95;
+    let obstacleTimer = 60;
+    let bonusTimer = 95;
     let invulnFrames = 0;
 
-    const heldDirs = {
-      up: false,
-      down: false,
-      left: false,
-      right: false,
-    };
+    const heldDirs = { up: false, down: false, left: false, right: false };
 
-    const cupid = {
-      x: 66,
-      y: H / 2,
-      r: 13,
-    };
+    const cupid = { x: 66, y: H / 2, r: 13 };
 
     let obstacles = [];
-    let letters = [];
+    let bonuses = []; // { x, y, r, kind: 'letter' | 'rose', vx, collected }
     let sparkles = [];
+    let floatingTexts = [];
 
     const starsDecor = Array.from({ length: 18 }, (_, i) => ({
       x: ((i * 53) % (W - 20)) + 10,
@@ -264,40 +282,55 @@
     function showScreen(name) {
       screenAlert.classList.toggle('hidden', name !== 'alert');
       screenGame.classList.toggle('hidden', name !== 'game');
+      screenFail.classList.toggle('hidden', name !== 'fail');
       screenDone.classList.toggle('hidden', name !== 'done');
     }
 
-    function addSparkles(x, y, emojiOrColor, count) {
+    function setTicker(msg) {
+      const el = document.getElementById('eventTicker');
+      if (el) el.textContent = msg;
+    }
+
+    function addSparkles(x, y, color, count) {
       for (let i = 0; i < count; i++) {
         const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const spd = 0.6 + Math.random() * 1.4;
+        const spd = 0.7 + Math.random() * 1.5;
         sparkles.push({
           x,
           y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: emojiOrColor,
+          color,
           life: 24 + Math.round(Math.random() * 10),
         });
       }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 42 });
     }
 
     function resetGame() {
       cupid.x = 66;
       cupid.y = H / 2;
       obstacles = [];
-      letters = [];
+      bonuses = [];
       sparkles = [];
+      floatingTexts = [];
       progress = 0;
+      lives = MAX_LIVES;
+      hasShield = false;
       lettersCount = 0;
+      letterStarsInRun = 0;
       runStars = 0;
-      obstacleTimer = 65;
-      letterTimer = 85;
-      invulnFrames = 40;
+      obstacleTimer = 55;
+      bonusTimer = 85;
+      invulnFrames = 45;
       heldDirs.up = false;
       heldDirs.down = false;
       heldDirs.left = false;
       heldDirs.right = false;
+      setTicker('Управляй стрелками: 💌 ускоряет путь, 🌹 даёт щит/❤️');
     }
 
     function stopLoop() {
@@ -312,6 +345,12 @@
       if (isRunning) return;
       isRunning = true;
       animId = requestAnimationFrame(gameLoop);
+    }
+
+    function failFlight() {
+      stopLoop();
+      document.getElementById('failProgressText').textContent = String(Math.floor(progress));
+      showScreen('fail');
     }
 
     function completeFlight() {
@@ -354,6 +393,9 @@
         return;
       }
 
+      // Постепенное усложнение во второй половине пути
+      const speedScale = 1 + (progress / 100) * 0.35;
+
       obstacleTimer -= 1;
       if (obstacleTimer <= 0) {
         const oy = MIN_Y + 18 + Math.random() * (MAX_Y - MIN_Y - 36);
@@ -363,28 +405,30 @@
           y: oy,
           r: 12,
           symbol,
-          vx: OBSTACLE_SPEED,
+          vx: OBSTACLE_SPEED * speedScale,
         });
-        obstacleTimer = 85 + Math.round(Math.random() * 35);
+        obstacleTimer = Math.max(58, Math.round(92 - (progress / 100) * 28));
       }
 
-      letterTimer -= 1;
-      if (letterTimer <= 0) {
-        const ly = MIN_Y + 20 + Math.random() * (MAX_Y - MIN_Y - 40);
-        letters.push({
+      bonusTimer -= 1;
+      if (bonusTimer <= 0) {
+        const by = MIN_Y + 20 + Math.random() * (MAX_Y - MIN_Y - 40);
+        const kind = Math.random() < 0.32 ? 'rose' : 'letter';
+        bonuses.push({
           x: W + 22,
-          y: ly,
+          y: by,
           r: 11,
-          vx: LETTER_SPEED,
+          kind,
+          vx: BONUS_SPEED,
           collected: false,
         });
-        letterTimer = 105 + Math.round(Math.random() * 40);
+        bonusTimer = 95 + Math.round(Math.random() * 35);
       }
 
       obstacles.forEach((o) => { o.x -= o.vx; });
-      letters.forEach((l) => { l.x -= l.vx; });
+      bonuses.forEach((b) => { b.x -= b.vx; });
       obstacles = obstacles.filter((o) => o.x > -30);
-      letters = letters.filter((l) => l.x > -30 && !l.collected);
+      bonuses = bonuses.filter((b) => b.x > -30 && !b.collected);
 
       sparkles.forEach((s) => {
         s.x += s.vx;
@@ -393,25 +437,69 @@
       });
       sparkles = sparkles.filter((s) => s.life > 0);
 
-      for (let i = 0; i < letters.length; i++) {
-        const l = letters[i];
-        if (!l.collected && Math.hypot(cupid.x - l.x, cupid.y - l.y) < cupid.r + l.r + 3) {
-          l.collected = true;
-          lettersCount += 1;
-          runStars += STARS_PER_LETTER;
-          totalStars += STARS_PER_LETTER;
-          addSparkles(l.x, l.y, '#FFD166', 7);
+      floatingTexts.forEach((ft) => {
+        ft.y -= 0.5;
+        ft.life -= 1;
+      });
+      floatingTexts = floatingTexts.filter((ft) => ft.life > 0);
+
+      // Подбор бонусов
+      for (let i = 0; i < bonuses.length; i++) {
+        const b = bonuses[i];
+        if (!b.collected && Math.hypot(cupid.x - b.x, cupid.y - b.y) < cupid.r + b.r + 3) {
+          b.collected = true;
+          if (b.kind === 'letter') {
+            lettersCount += 1;
+            progress = Math.min(100, progress + 4);
+            if (letterStarsInRun < MAX_LETTER_STARS_PER_RUN) {
+              letterStarsInRun += 1;
+              runStars += 1;
+              totalStars += 1;
+              addFloatingText(b.x, b.y - 8, '+4% пути • +1 ✨', '#FFD166');
+              setTicker('💌 Попутный ветер! Путь ускорен на +4% (+1 ✨)');
+            } else {
+              addFloatingText(b.x, b.y - 8, '+4% пути ⚡', '#FFD166');
+              setTicker('💌 Попутный ветер! Путь ускорен на +4%');
+            }
+            addSparkles(b.x, b.y, '#FFD166', 8);
+          } else {
+            if (lives < MAX_LIVES) {
+              lives += 1;
+              addFloatingText(b.x, b.y - 8, '+1 ❤️ прочности', '#FF8FAB');
+              setTicker('🌹 Роза восстановила 1 сердечко прочности посылки!');
+            } else {
+              hasShield = true;
+              addFloatingText(b.x, b.y - 8, 'Щит 🛡️ активен!', '#9BF6FF');
+              setTicker('🌹 Защитный щит 🛡️ спасёт от следующей молнии!');
+            }
+            addSparkles(b.x, b.y, '#FF8FAB', 10);
+          }
         }
       }
 
+      // Столкновение с препятствиями
       if (invulnFrames === 0) {
         for (let j = 0; j < obstacles.length; j++) {
           const o = obstacles[j];
           if (Math.hypot(cupid.x - o.x, cupid.y - o.y) < cupid.r + o.r - 4) {
             invulnFrames = 65;
-            progress = Math.max(0, progress - 6);
-            cupid.x = Math.max(MIN_X, cupid.x - 16);
-            addSparkles(cupid.x, cupid.y, '#FF8FAB', 10);
+            if (hasShield) {
+              hasShield = false;
+              addFloatingText(cupid.x, cupid.y - 10, 'Щит 🛡️ отразил удар!', '#9BF6FF');
+              addSparkles(cupid.x, cupid.y, '#9BF6FF', 12);
+              setTicker('🛡️ Защитный щит поглотил удар стихии!');
+            } else {
+              lives -= 1;
+              progress = Math.max(0, progress - 10);
+              cupid.x = Math.max(MIN_X, cupid.x - 18);
+              addFloatingText(cupid.x, cupid.y - 10, '-1 ❤️ • -10% пути', '#FF4D6D');
+              addSparkles(cupid.x, cupid.y, '#FF4D6D', 12);
+              setTicker(`⚡ Удар стихии! Потеряно ❤️ и -10% пути (осталось ${lives}/${MAX_LIVES} ❤️)`);
+              if (lives <= 0) {
+                failFlight();
+                return;
+              }
+            }
             break;
           }
         }
@@ -422,7 +510,6 @@
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Красивый вечерний закатно-розовый фон с тёплым свечением
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, '#2B0D24');
       sky.addColorStop(0.52, '#6E1D46');
@@ -430,14 +517,12 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      // Мягкое закатное сияние у горизонта
       const glow = ctx.createRadialGradient(W * 0.78, H * 0.85, 8, W * 0.78, H * 0.85, 130);
       glow.addColorStop(0, 'rgba(255, 214, 153, 0.36)');
       glow.addColorStop(1, 'rgba(255, 214, 153, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
 
-      // Мерцающие звёздочки
       const nowTick = performance.now() * 0.004;
       starsDecor.forEach((st) => {
         const alpha = 0.35 + 0.45 * Math.sin(nowTick + st.phase);
@@ -447,16 +532,14 @@
         ctx.fill();
       });
 
-      // Декоративные облака на заднем плане
       ctx.font = '20px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.globalAlpha = 0.25;
-      ctx.fillText('☁️', ((W - (progress * 3.2)) % (W + 40)), 34);
-      ctx.fillText('☁️', ((W + 140 - (progress * 2.4)) % (W + 40)), H - 30);
+      ctx.fillText('☁️', ((W - (progress * 4.5)) % (W + 40)), 34);
+      ctx.fillText('☁️', ((W + 140 - (progress * 3.1)) % (W + 40)), H - 30);
       ctx.globalAlpha = 1;
 
-      // Финишный флажок / сердце справа
       ctx.strokeStyle = 'rgba(255, 225, 160, 0.45)';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -468,19 +551,16 @@
       ctx.font = '18px Inter, sans-serif';
       ctx.fillText('💘', W - 22, H / 2);
 
-      // Любовные письма
-      letters.forEach((l) => {
+      bonuses.forEach((b) => {
         ctx.font = '18px Inter, sans-serif';
-        ctx.fillText('💌', l.x, l.y);
+        ctx.fillText(b.kind === 'rose' ? '🌹' : '💌', b.x, b.y);
       });
 
-      // Препятствия
       obstacles.forEach((o) => {
         ctx.font = '20px Inter, sans-serif';
         ctx.fillText(o.symbol, o.x, o.y);
       });
 
-      // Искры
       sparkles.forEach((s) => {
         ctx.globalAlpha = Math.max(0, Math.min(1, s.life / 24));
         ctx.fillStyle = s.color;
@@ -490,7 +570,15 @@
       });
       ctx.globalAlpha = 1;
 
-      // Купидон с посылкой
+      // Аура щита вокруг Купидона
+      if (hasShield) {
+        ctx.strokeStyle = 'rgba(155, 246, 255, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cupid.x - 4, cupid.y, 21, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       if (invulnFrames > 0 && Math.floor(invulnFrames / 5) % 2 === 0) {
         ctx.globalAlpha = 0.55;
       }
@@ -500,9 +588,18 @@
       ctx.fillText('🎁', cupid.x - 16, cupid.y + 3);
       ctx.globalAlpha = 1;
 
+      floatingTexts.forEach((ft) => {
+        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / 30));
+        ctx.fillStyle = ft.color;
+        ctx.font = '800 11px Inter, sans-serif';
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+      ctx.globalAlpha = 1;
+
+      const heartsStr = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
+      document.getElementById('livesText').textContent = hasShield ? `${heartsStr}🛡️` : heartsStr;
       document.getElementById('progressText').textContent = String(Math.floor(progress));
       document.getElementById('progressBar').style.width = `${progress}%`;
-      document.getElementById('lettersText').textContent = String(lettersCount);
       document.getElementById('runStarsText').textContent = String(runStars);
       document.getElementById('starsVal').textContent = String(totalStars);
     }
@@ -516,6 +613,13 @@
     }
 
     document.getElementById('startFlightBtn').addEventListener('click', () => {
+      resetGame();
+      showScreen('game');
+      drawGame();
+      startLoop();
+    });
+
+    document.getElementById('retryAfterFailBtn').addEventListener('click', () => {
       resetGame();
       showScreen('game');
       drawGame();
