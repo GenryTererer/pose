@@ -1,687 +1,829 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Купидон: Доставка в облаках</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            cupid: {
-              dark: '#3E0D1C',
-              burgundy: '#721833',
-              wine: '#942244',
-              rose: '#D95A7D',
-              blush: '#FADBE3',
-              blushSoft: '#FDF0F4',
-              cream: '#FFF9F5',
-              gold: '#CF8C25',
-              goldLight: '#FDF0D5',
-            },
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      min-height: 100dvh;
-      background: radial-gradient(circle at 50% 0%, #ffe6ee 0%, #fff4f7 48%, #f8cad8 100%);
-      color: #3E0D1C;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-
-    .app-shell {
-      width: 100%;
-      max-width: 460px;
-      min-height: 100dvh;
-      margin: 0 auto;
-      padding: max(12px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .arcade-btn {
-      background: linear-gradient(180deg, #a82b50 0%, #721833 100%);
-      color: #FFF9F5;
-      border: 1.5px solid rgba(255, 249, 245, 0.45);
-      box-shadow: 0 4px 0 #3E0D1C, 0 8px 16px rgba(62, 13, 28, 0.22);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
-    }
-    .arcade-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #3E0D1C;
-    }
-
-    .btn-gold {
-      background: linear-gradient(180deg, #F3B649 0%, #CF8C25 100%);
-      color: #3E0D1C;
-      border: 1.5px solid rgba(255, 249, 245, 0.75);
-      box-shadow: 0 5px 0 #7B4E0C, 0 10px 20px rgba(207, 140, 37, 0.28);
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
-    }
-    .btn-gold:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #7B4E0C;
-    }
-
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    .animate-float {
-      animation: floatSlow 2.4s ease-in-out infinite;
-    }
-  </style>
-</head>
-<body>
-  <div class="app-shell">
-    <!-- Верхняя панель -->
-    <header class="bg-white/95 border border-cupid-blush rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-cupid-blushSoft border border-cupid-blush flex items-center justify-center text-xl shrink-0 animate-float">
-          👼
-        </div>
-        <div class="min-w-0">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-cupid-burgundy/75">
-            Аркада Купидона • Доставка (~1 мин)
-          </div>
-          <div class="text-sm font-black text-cupid-dark truncate">
-            Посылка в пути 🎁
-          </div>
-        </div>
-      </div>
-
-      <div class="px-3 py-1.5 rounded-xl bg-cupid-goldLight border border-cupid-gold/60 text-xs font-black text-cupid-dark shrink-0">
-        ✨ <span id="starsVal">0</span>
-      </div>
-    </header>
-
-    <!-- Экран 1: Старт -->
-    <section id="screen-alert" class="bg-white/95 border border-cupid-blush rounded-3xl p-5 shadow-md space-y-3.5">
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cupid-blushSoft border border-cupid-blush text-[11px] font-black text-cupid-burgundy">
-        🏹 ДОЛГИЙ ПЕРЕЛЁТ ЧЕРЕЗ ГРОЗОВОЕ НЕБО
-      </div>
-
-      <h1 class="text-xl font-black text-cupid-dark leading-snug">
-        Доведи Купидона и посылку через шторм!
-      </h1>
-
-      <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Полёт занимает около минуты — управляй Купидоном стрелками, береги прочность посылки и собирай бонусы, чтобы долететь быстрее.
-      </p>
-
-      <div class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush space-y-1.5 text-xs font-bold text-cupid-dark">
-        <div>• <strong>Угрозы (⚡ / 🌪️):</strong> отнимают 1 из 3 сердец прочности ❤️ и отбрасывают на -10% пути. Потеряешь все 3 ❤️ — рейс сорвётся!</div>
-        <div>• <strong>Письмо (💌):</strong> ускоряет полёт на <strong>+4%</strong> и даёт +1 ✨ (макс. 10 ✨ за письма).</div>
-        <div>• <strong>Роза (🌹):</strong> чинит +1 ❤️ прочности или ставит защитный щит 🛡️ от следующей молнии.</div>
-      </div>
-
-      <button id="startFlightBtn" type="button" class="arcade-btn w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
-        🏹 Начать полёт Купидона
-      </button>
-    </section>
-
-    <!-- Экран 2: Игровой автомат -->
-    <section id="screen-game" class="hidden bg-white/95 border border-cupid-blush rounded-3xl p-3.5 shadow-md space-y-2.5">
-      <div class="flex items-center justify-between text-xs font-black text-cupid-dark bg-cupid-blushSoft/80 px-3 py-2 rounded-2xl border border-cupid-blush">
-        <span id="livesText">❤️❤️❤️</span>
-        <span>🎁 Путь: <span id="progressText">0</span>%</span>
-        <span>✨ Полёт: +<span id="runStarsText">0</span></span>
-      </div>
-
-      <div class="w-full h-2.5 rounded-full bg-cupid-blushSoft border border-cupid-blush overflow-hidden">
-        <div id="progressBar" class="h-full bg-gradient-to-r from-cupid-rose via-pink-400 to-cupid-gold transition-all duration-100" style="width: 0%"></div>
-      </div>
-
-      <div class="rounded-2xl overflow-hidden border-2 border-cupid-burgundy/50 shadow-inner">
-        <canvas id="gameCanvas" width="380" height="224" class="w-full h-auto block"></canvas>
-      </div>
-
-      <div id="eventTicker" class="text-center text-[11px] font-extrabold text-cupid-burgundy min-h-[16px]">
-        Управляй стрелками: 💌 ускоряет путь, 🌹 даёт щит/❤️
-      </div>
-
-      <!-- Кнопки-стрелочки -->
-      <div class="pt-0.5 select-none">
-        <div class="grid grid-cols-3 gap-1.5 max-w-[220px] mx-auto">
-          <div></div>
-          <button type="button" data-dir="up" class="dpad-btn arcade-btn py-2.5 rounded-xl text-base font-black cursor-pointer">⬆️</button>
-          <div></div>
-          <button type="button" data-dir="left" class="dpad-btn arcade-btn py-2.5 rounded-xl text-base font-black cursor-pointer">⬅️</button>
-          <button type="button" data-dir="down" class="dpad-btn arcade-btn py-2.5 rounded-xl text-base font-black cursor-pointer">⬇️</button>
-          <button type="button" data-dir="right" class="dpad-btn arcade-btn py-2.5 rounded-xl text-base font-black cursor-pointer">➡️</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Экран 3: Проигрыш (потеряны 3 сердца) -->
-    <section id="screen-fail" class="hidden bg-white/95 border border-cupid-blush rounded-3xl p-5 shadow-md text-center space-y-3.5">
-      <div class="text-4xl">⛈️📦💔</div>
-      <div class="inline-block px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-black text-cupid-burgundy">
-        ⚠️ ПОСЫЛКА ПОПАЛА В ШТОРМ
-      </div>
-      <h2 class="text-xl font-black text-cupid-dark">
-        Шторм сбил Купидона на <span id="failProgressText">0</span>% пути!
-      </h2>
-      <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Молнии и вихри исчерпали весь запас прочности посылки. Попробуй пройти маршрут ещё раз — собирай розы 🌹 для защиты и письма 💌 для ускорения!
-      </p>
-      <button id="retryAfterFailBtn" type="button" class="arcade-btn w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
-        🔄 Вылететь заново
-      </button>
-    </section>
-
-    <!-- Экран 4: Доставка завершена -->
-    <section id="screen-done" class="hidden bg-white/95 border border-cupid-blush rounded-3xl p-5 shadow-md text-center space-y-3.5">
-      <div class="text-4xl animate-float">👼🎁💘</div>
-      <div class="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-800">
-        ✅ ПОСЫЛКА ДОСТАВЛЕНА
-      </div>
-      <h2 class="text-xl font-black text-cupid-dark">
-        Купидон благополучно долетел!
-      </h2>
-      <p class="text-xs text-cupid-burgundy/90 leading-relaxed">
-        Посылка 🎁 успешно доставлена к месту назначения. Заработано звёздочек: <strong id="finalStarsText">0</strong> ✨.
-      </p>
-      <div id="sendStatusBox" class="p-3 rounded-2xl bg-cupid-blushSoft/80 border border-cupid-blush text-xs font-extrabold text-cupid-dark">
-        Отчёт готов к отправке в бот.
-      </div>
-      <button id="sendResultBtn" type="button" class="btn-gold w-full py-3.5 px-4 rounded-2xl text-sm font-black cursor-pointer">
-        💌 Отправить отчёт в бот
-      </button>
-      <button id="replayBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl bg-cupid-blushSoft text-cupid-burgundy text-xs font-extrabold cursor-pointer">
-        Сыграть ещё раз
-      </button>
-    </section>
-  </div>
-
-  <script>
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    try {
-      if (tg) {
-        if (typeof tg.ready === 'function') tg.ready();
-        if (typeof tg.expand === 'function') tg.expand();
-      }
-    } catch (e) {}
-
-    const screenAlert = document.getElementById('screen-alert');
-    const screenGame = document.getElementById('screen-game');
-    const screenFail = document.getElementById('screen-fail');
-    const screenDone = document.getElementById('screen-done');
-    const canvas = document.getElementById('gameCanvas');
-
-    const W = 380;
-    const H = 224;
-    const MIN_X = 34;
-    const MAX_X = W - 46;
-    const MIN_Y = 26;
-    const MAX_Y = H - 26;
-
-    // ~60 секунд чистого полёта (0.028 * 60 FPS ≈ 1.68%/сек)
-    const PROGRESS_PER_FRAME = 0.028;
-    const MOVE_SPEED = 2.65;
-    const OBSTACLE_SPEED = 1.25;
-    const BONUS_SPEED = 1.15;
-
-    const MAX_LIVES = 3;
-    const MAX_LETTER_STARS_PER_RUN = 10;
-    const STARS_FOR_DELIVERY = 5;
-
-    let animId = null;
-    let isRunning = false;
-    let deliveryClaimed = false;
-    let progress = 0;
-    let lives = MAX_LIVES;
-    let hasShield = false;
-    let lettersCount = 0;
-    let letterStarsInRun = 0;
-    let totalStars = 0;
-    let runStars = 0;
-    let obstacleTimer = 60;
-    let bonusTimer = 95;
-    let invulnFrames = 0;
-
-    const heldDirs = { up: false, down: false, left: false, right: false };
-
-    const cupid = { x: 66, y: H / 2, r: 13 };
-
-    let obstacles = [];
-    let bonuses = [];
-    let sparkles = [];
-    let floatingTexts = [];
-
-    const starsDecor = Array.from({ length: 18 }, (_, i) => ({
-      x: ((i * 53) % (W - 20)) + 10,
-      y: ((i * 37) % (H - 34)) + 12,
-      r: (i % 2) + 1.1,
-      phase: i * 0.7,
-    }));
-
-    function showScreen(name) {
-      screenAlert.classList.toggle('hidden', name !== 'alert');
-      screenGame.classList.toggle('hidden', name !== 'game');
-      screenFail.classList.toggle('hidden', name !== 'fail');
-      screenDone.classList.toggle('hidden', name !== 'done');
-    }
-
-    function setTicker(msg) {
-      const el = document.getElementById('eventTicker');
-      if (el) el.textContent = msg;
-    }
-
-    function addSparkles(x, y, color, count) {
-      for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const spd = 0.7 + Math.random() * 1.5;
-        sparkles.push({
-          x,
-          y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          color,
-          life: 24 + Math.round(Math.random() * 10),
-        });
-      }
-    }
-
-    function addFloatingText(x, y, text, color) {
-      floatingTexts.push({ x, y, text, color, life: 42 });
-    }
-
-    function resetGame() {
-      cupid.x = 66;
-      cupid.y = H / 2;
-      obstacles = [];
-      bonuses = [];
-      sparkles = [];
-      floatingTexts = [];
-      progress = 0;
-      lives = MAX_LIVES;
-      hasShield = false;
-      lettersCount = 0;
-      letterStarsInRun = 0;
-      runStars = 0;
-      obstacleTimer = 55;
-      bonusTimer = 85;
-      invulnFrames = 45;
-      heldDirs.up = false;
-      heldDirs.down = false;
-      heldDirs.left = false;
-      heldDirs.right = false;
-      setTicker('Управляй стрелками: 💌 ускоряет путь, 🌹 даёт щит/❤️');
-    }
-
-    function stopLoop() {
-      isRunning = false;
-      if (animId) {
-        cancelAnimationFrame(animId);
-        animId = null;
-      }
-    }
-
-    function startLoop() {
-      if (isRunning) return;
-      isRunning = true;
-      animId = requestAnimationFrame(gameLoop);
-    }
-
-    function failFlight() {
-      stopLoop();
-      document.getElementById('failProgressText').textContent = String(Math.floor(progress));
-      showScreen('fail');
-    }
-
-    function completeFlight() {
-      stopLoop();
-      if (!deliveryClaimed) {
-        deliveryClaimed = true;
-        runStars += STARS_FOR_DELIVERY;
-        totalStars += STARS_FOR_DELIVERY;
-      }
-      document.getElementById('starsVal').textContent = String(totalStars);
-      document.getElementById('finalStarsText').textContent = String(runStars);
-      document.getElementById('sendStatusBox').textContent =
-        `Посылка доставлена на 100%! Писем собрано: ${lettersCount}, звёздочек: +${runStars} ✨.`;
-      showScreen('done');
-    }
-
-    function updateGame() {
-      if (invulnFrames > 0) invulnFrames -= 1;
-
-      let dx = 0;
-      let dy = 0;
-      if (heldDirs.left) dx -= MOVE_SPEED;
-      if (heldDirs.right) dx += MOVE_SPEED;
-      if (heldDirs.up) dy -= MOVE_SPEED;
-      if (heldDirs.down) dy += MOVE_SPEED;
-
-      if (dx !== 0 && dy !== 0) {
-        const inv = 1 / Math.SQRT2;
-        dx *= inv;
-        dy *= inv;
-      }
-
-      cupid.x = Math.max(MIN_X, Math.min(MAX_X, cupid.x + dx));
-      cupid.y = Math.max(MIN_Y, Math.min(MAX_Y, cupid.y + dy));
-
-      progress = Math.min(100, progress + PROGRESS_PER_FRAME);
-      if (progress >= 100) {
-        progress = 100;
-        completeFlight();
-        return;
-      }
-
-      const speedScale = 1 + (progress / 100) * 0.35;
-
-      obstacleTimer -= 1;
-      if (obstacleTimer <= 0) {
-        const oy = MIN_Y + 18 + Math.random() * (MAX_Y - MIN_Y - 36);
-        const symbol = Math.random() < 0.55 ? '⚡' : '🌪️';
-        obstacles.push({
-          x: W + 22,
-          y: oy,
-          r: 12,
-          symbol,
-          vx: OBSTACLE_SPEED * speedScale,
-        });
-        obstacleTimer = Math.max(58, Math.round(92 - (progress / 100) * 28));
-      }
-
-      bonusTimer -= 1;
-      if (bonusTimer <= 0) {
-        const by = MIN_Y + 20 + Math.random() * (MAX_Y - MIN_Y - 40);
-        const kind = Math.random() < 0.32 ? 'rose' : 'letter';
-        bonuses.push({
-          x: W + 22,
-          y: by,
-          r: 11,
-          kind,
-          vx: BONUS_SPEED,
-          collected: false,
-        });
-        bonusTimer = 95 + Math.round(Math.random() * 35);
-      }
-
-      obstacles.forEach((o) => { o.x -= o.vx; });
-      bonuses.forEach((b) => { b.x -= b.vx; });
-      obstacles = obstacles.filter((o) => o.x > -30);
-      bonuses = bonuses.filter((b) => b.x > -30 && !b.collected);
-
-      sparkles.forEach((s) => {
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life -= 1;
-      });
-      sparkles = sparkles.filter((s) => s.life > 0);
-
-      floatingTexts.forEach((ft) => {
-        ft.y -= 0.5;
-        ft.life -= 1;
-      });
-      floatingTexts = floatingTexts.filter((ft) => ft.life > 0);
-
-      for (let i = 0; i < bonuses.length; i++) {
-        const b = bonuses[i];
-        if (!b.collected && Math.hypot(cupid.x - b.x, cupid.y - b.y) < cupid.r + b.r + 3) {
-          b.collected = true;
-          if (b.kind === 'letter') {
-            lettersCount += 1;
-            progress = Math.min(100, progress + 4);
-            if (letterStarsInRun < MAX_LETTER_STARS_PER_RUN) {
-              letterStarsInRun += 1;
-              runStars += 1;
-              totalStars += 1;
-              addFloatingText(b.x, b.y - 8, '+4% пути • +1 ✨', '#FFD166');
-              setTicker('💌 Попутный ветер! Путь ускорен на +4% (+1 ✨)');
-            } else {
-              addFloatingText(b.x, b.y - 8, '+4% пути ⚡', '#FFD166');
-              setTicker('💌 Попутный ветер! Путь ускорен на +4%');
-            }
-            addSparkles(b.x, b.y, '#FFD166', 8);
-          } else {
-            if (lives < MAX_LIVES) {
-              lives += 1;
-              addFloatingText(b.x, b.y - 8, '+1 ❤️ прочности', '#FF8FAB');
-              setTicker('🌹 Роза восстановила 1 сердечко прочности посылки!');
-            } else {
-              hasShield = true;
-              addFloatingText(b.x, b.y - 8, 'Щит 🛡️ активен!', '#9BF6FF');
-              setTicker('🌹 Защитный щит 🛡️ спасёт от следующей молнии!');
-            }
-            addSparkles(b.x, b.y, '#FF8FAB', 10);
-          }
-        }
-      }
-
-      if (invulnFrames === 0) {
-        for (let j = 0; j < obstacles.length; j++) {
-          const o = obstacles[j];
-          if (Math.hypot(cupid.x - o.x, cupid.y - o.y) < cupid.r + o.r - 4) {
-            invulnFrames = 65;
-            if (hasShield) {
-              hasShield = false;
-              addFloatingText(cupid.x, cupid.y - 10, 'Щит 🛡️ отразил удар!', '#9BF6FF');
-              addSparkles(cupid.x, cupid.y, '#9BF6FF', 12);
-              setTicker('🛡️ Защитный щит поглотил удар стихии!');
-            } else {
-              lives -= 1;
-              progress = Math.max(0, progress - 10);
-              cupid.x = Math.max(MIN_X, cupid.x - 18);
-              addFloatingText(cupid.x, cupid.y - 10, '-1 ❤️ • -10% пути', '#FF4D6D');
-              addSparkles(cupid.x, cupid.y, '#FF4D6D', 12);
-              setTicker(`⚡ Удар стихии! Потеряно ❤️ и -10% пути (осталось ${lives}/${MAX_LIVES} ❤️)`);
-              if (lives <= 0) {
-                failFlight();
-                return;
-              }
-            }
-            break;
-          }
-        }
-      }
-    }
-
-    function drawGame() {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#2B0D24');
-      sky.addColorStop(0.52, '#6E1D46');
-      sky.addColorStop(1, '#C9527A');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-
-      const glow = ctx.createRadialGradient(W * 0.78, H * 0.85, 8, W * 0.78, H * 0.85, 130);
-      glow.addColorStop(0, 'rgba(255, 214, 153, 0.36)');
-      glow.addColorStop(1, 'rgba(255, 214, 153, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
-
-      const nowTick = performance.now() * 0.004;
-      starsDecor.forEach((st) => {
-        const alpha = 0.35 + 0.45 * Math.sin(nowTick + st.phase);
-        ctx.fillStyle = `rgba(255, 245, 220, ${alpha.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.font = '20px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.globalAlpha = 0.25;
-      ctx.fillText('☁️', ((W - (progress * 4.5)) % (W + 40)), 34);
-      ctx.fillText('☁️', ((W + 140 - (progress * 3.1)) % (W + 40)), H - 30);
-      ctx.globalAlpha = 1;
-
-      ctx.strokeStyle = 'rgba(255, 225, 160, 0.45)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(W - 22, 12);
-      ctx.lineTo(W - 22, H - 12);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.font = '18px Inter, sans-serif';
-      ctx.fillText('💘', W - 22, H / 2);
-
-      bonuses.forEach((b) => {
-        ctx.font = '18px Inter, sans-serif';
-        ctx.fillText(b.kind === 'rose' ? '🌹' : '💌', b.x, b.y);
-      });
-
-      obstacles.forEach((o) => {
-        ctx.font = '20px Inter, sans-serif';
-        ctx.fillText(o.symbol, o.x, o.y);
-      });
-
-      sparkles.forEach((s) => {
-        ctx.globalAlpha = Math.max(0, Math.min(1, s.life / 24));
-        ctx.fillStyle = s.color;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-
-      if (hasShield) {
-        ctx.strokeStyle = 'rgba(155, 246, 255, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cupid.x - 4, cupid.y, 21, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      if (invulnFrames > 0 && Math.floor(invulnFrames / 5) % 2 === 0) {
-        ctx.globalAlpha = 0.55;
-      }
-      ctx.font = '24px Inter, sans-serif';
-      ctx.fillText('👼', cupid.x, cupid.y);
-      ctx.font = '15px Inter, sans-serif';
-      ctx.fillText('🎁', cupid.x - 16, cupid.y + 3);
-      ctx.globalAlpha = 1;
-
-      floatingTexts.forEach((ft) => {
-        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / 30));
-        ctx.fillStyle = ft.color;
-        ctx.font = '800 11px Inter, sans-serif';
-        ctx.fillText(ft.text, ft.x, ft.y);
-      });
-      ctx.globalAlpha = 1;
-
-      const heartsStr = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
-      document.getElementById('livesText').textContent = hasShield ? `${heartsStr}🛡️` : heartsStr;
-      document.getElementById('progressText').textContent = String(Math.floor(progress));
-      document.getElementById('progressBar').style.width = `${progress}%`;
-      document.getElementById('runStarsText').textContent = String(runStars);
-      document.getElementById('starsVal').textContent = String(totalStars);
-    }
-
-    function gameLoop() {
-      updateGame();
-      drawGame();
-      if (isRunning) {
-        animId = requestAnimationFrame(gameLoop);
-      }
-    }
-
-    document.getElementById('startFlightBtn').addEventListener('click', () => {
-      resetGame();
-      showScreen('game');
-      drawGame();
-      startLoop();
-    });
-
-    document.getElementById('retryAfterFailBtn').addEventListener('click', () => {
-      resetGame();
-      showScreen('game');
-      drawGame();
-      startLoop();
-    });
-
-    document.querySelectorAll('.dpad-btn').forEach((btn) => {
-      const dir = btn.getAttribute('data-dir');
-      const setDir = (val) => {
-        if (dir && Object.prototype.hasOwnProperty.call(heldDirs, dir)) {
-          heldDirs[dir] = val;
-        }
-      };
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        setDir(true);
-      });
-      btn.addEventListener('pointerup', () => setDir(false));
-      btn.addEventListener('pointerleave', () => setDir(false));
-      btn.addEventListener('pointercancel', () => setDir(false));
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (screenGame.classList.contains('hidden')) return;
-      if (e.key === 'ArrowUp') { e.preventDefault(); heldDirs.up = true; }
-      if (e.key === 'ArrowDown') { e.preventDefault(); heldDirs.down = true; }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); heldDirs.left = true; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); heldDirs.right = true; }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowUp') heldDirs.up = false;
-      if (e.key === 'ArrowDown') heldDirs.down = false;
-      if (e.key === 'ArrowLeft') heldDirs.left = false;
-      if (e.key === 'ArrowRight') heldDirs.right = false;
-    });
-
-    document.getElementById('sendResultBtn').addEventListener('click', () => {
-      const payload = JSON.stringify({
-        type: 'cupid_delivery_rescued',
-        delivered: true,
-        progress: 100,
-        letters: lettersCount,
-        stars_earned: runStars,
-      });
-
-      try {
-        if (tg && typeof tg.sendData === 'function' && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-          tg.sendData(payload);
-          if (typeof tg.close === 'function') {
-            tg.close();
-          }
-          return;
-        }
-      } catch (e) {}
-
-      document.getElementById('sendStatusBox').textContent =
-        `Откройте мини-игру через кнопку в клавиатуре Telegram, чтобы бот принял отчёт (${payload}).`;
-    });
-
-    document.getElementById('replayBtn').addEventListener('click', () => {
-      resetGame();
-      showScreen('game');
-      drawGame();
-      startLoop();
-    });
-  </script>
-</body>
-</html>
+import asyncio
+import html
+import json
+from datetime import datetime
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import Command
+from aiogram.types import (
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+    ReplyKeyboardMarkup,
+    KeyboardButton,
+    WebAppInfo,
+)
+
+# ================= НАСТРОЙКИ =================
+BOT_TOKEN = "8765428711:AAEsg5JjnBMxktvewfbh88Km9dALBTI_iro"
+ADMIN_ID = 1287421059
+GIRL_ID = 6339714345  # <--- ВЕРНИ СЮДА 939083008, КОГДА БУДЕШЬ ОТПРАВЛЯТЬ ЕЙ 6339714345
+ACCESS_CODE = "2304"
+DELIVERY_DATE = datetime(2026, 12, 22)
+
+# Вставь сюда свои HTTPS-ссылки на HTML-игры
+GAME1_URL = "https://resplendent-cranachan-e2451e.netlify.app"
+GAME2_URL = "https://gleaming-daifuku-b0cf57.netlify.app"
+GAME3_URL = "https://adorable-tanuki-16dc31.netlify.app"
+QUEST_URL = "https://genrytererer.github.io/bot/"  # Ссылка на Адвент-квест на GitHub Pages
+RESCUE_URL = "https://genrytererer.github.io/pose/"  # Игра «Купидон: Доставка в облаках»
+
+# Промокоды из 3 игр и награды, которые бот выдаёт при их вводе в чат
+PROMO_REWARDS = {
+    "CUPID-2304-LOVE": {
+        "title": "🍫 Бесплатная шоколадка",
+        "desc": "Действителен на 1 любую шоколадку от отправителя ❤️",
+    },
+    "CUPID-ORDER-22": {
+        "title": "☕️ Напиток или десерт на выбор",
+        "desc": "Действителен на любимый напиток или вкусняшку при встрече ❤️",
+    },
+    "CUPID-ROUTE-22": {
+        "title": "👑 VIP-купон «Главный получатель»",
+        "desc": "Право на 1 внеочередное желание ❤️",
+    },
+}
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
+waiting_for_code = {}
+waiting_for_edit = {}
+waiting_for_color = {}  # Отслеживание ответа на вопрос про цвет упаковки
+quiz_progress = {}
+claimed_promos = {}  # {user_id: set(activated_codes)}
+
+status_data = {
+    "status": " 💌Прошла сортировку, ожидается к отправке⏰",
+}
+
+
+# ================= ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ УВЕДОМЛЕНИЯ АДМИНА =================
+async def notify_admin(message: types.Message, tag: str = "Сообщение от пользователя"):
+    if message.from_user.id == ADMIN_ID:
+        return
+    user = message.from_user
+    username = f"@{user.username}" if user.username else "без username"
+    safe_text = html.escape(message.text or "[нетекстовое сообщение]")
+    try:
+        await bot.send_message(
+            chat_id=ADMIN_ID,
+            text=(
+                f"📩 <b>{tag}</b>\n"
+                f"От: {html.escape(user.full_name)} ({username}, ID: <code>{user.id}</code>)\n"
+                f"Текст: {safe_text}"
+            ),
+            parse_mode="HTML",
+        )
+    except Exception as e:
+        print(f"Не удалось отправить уведомление админу: {e}")
+
+
+# ================= КЛАВИАТУРЫ =================
+def bottom_keyboard():
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="💌 Проверить статус")],
+            [KeyboardButton(text="⏰ Когда доставят?")],
+            [KeyboardButton(text="🎁 Что за подарок?")],
+        ],
+        resize_keyboard=True,
+        input_field_placeholder="Выберите действие...",
+    )
+
+
+def admin_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✏️ Изменить статус", callback_data="edit_status")]
+        ]
+    )
+
+
+# ================= СТАРТ =================
+@dp.message(Command("start"))
+async def start(message: types.Message):
+    await notify_admin(message, tag="Нажала /start")
+    await message.answer(
+        "💘 <b>Здравствуйте!</b>\n\n"
+        "Это служба доставки «Купидон» — Посылки, с любовью.\n\n"
+        "Мы специализируемся на особенных посылках — тех, которые хочется ждать.\n"
+        "В нашем сервисе можно заказать посылку любимому человеку и сделать это с любовью.\n"
+        "Мы служба доставки с отсроченным временем получения 😉\n\n"
+        "Ваша новая посылка зарегистрирована.\n"
+        "📅 <b>Ожидаемая доставка:</b> до 22 декабря.\n"
+        "💌 <b>Отправитель:</b> ❤️ (Некий Т)\n"
+        "🔢 <b>Трек-номер:</b> CUPID-3202\n\n"
+        "🔒 <b>Для доступа подтвердите личность.</b>\n"
+        "Код доступа — важная дата. <i>Подсказка: с неё всё началось ❤️</i>\n"
+        "Введите код в формате ДДММ:",
+        parse_mode="HTML",
+    )
+    waiting_for_code[message.from_user.id] = True
+
+
+# ================= ДАННЫЕ ИЗ MINI APPS (ИГР И АДВЕНТ-КВЕСТА) =================
+@dp.message(F.web_app_data)
+async def handle_web_app_data(message: types.Message):
+    user = message.from_user
+    raw_data = message.web_app_data.data
+    try:
+        payload = json.loads(raw_data)
+    except Exception:
+        payload = {"raw": raw_data}
+
+    # Ветка 0: Отчёт о доставке из игры «Купидон: Доставка в облаках»
+    if payload.get("type") == "cupid_delivery_rescued":
+        delivered = bool(payload.get("delivered", True))
+        progress = payload.get("progress", 100)
+        letters = payload.get("letters", 0)
+        stars_earned = payload.get("stars_earned", 0)
+
+        if user.id != ADMIN_ID:
+            username = f"@{user.username}" if user.username else "без username"
+            try:
+                await bot.send_message(
+                    chat_id=ADMIN_ID,
+                    text=(
+                        f"👼🎁 <b>Отчёт о доставке посылки получен!</b>\n"
+                        f"От: {html.escape(user.full_name)} ({username}, ID: <code>{user.id}</code>)\n"
+                        f"Статус: <b>{'Доставлена ✅' if delivered else 'В пути'}</b> ({html.escape(str(progress))}%)\n"
+                        f"Собрано писем: <b>{html.escape(str(letters))}</b> 💌\n"
+                        f"Звёздочек за полёт: <b>+{html.escape(str(stars_earned))} ✨</b>"
+                    ),
+                    parse_mode="HTML",
+                )
+            except Exception as e:
+                print(f"Ошибка уведомления админа по доставке: {e}")
+
+        await message.answer(
+            "💘 <b>Отчёт о доставке получен!</b>\n\n"
+            f"Купидон благополучно провёл посылку через облака (<b>{html.escape(str(progress))}%</b>), "
+            f"собрал писем: <b>{html.escape(str(letters))}</b> 💌 и заработал <b>+{html.escape(str(stars_earned))} ✨</b>.\n"
+            "Отправитель уже в курсе, что посылка под надёжным присмотром ❤️",
+            parse_mode="HTML",
+        )
+        return
+
+    # Ветка 1: Данные из нового 4-дневного Адвент-квеста Купидона
+    if payload.get("quest") == "cupid_advent_quest":
+        selected_gifts = payload.get("selectedGifts") or []
+        points_left = payload.get("pointsRemaining", 0)
+        gifts_str = ", ".join(selected_gifts) if selected_gifts else "пока ничего не выбрано"
+
+        if user.id != ADMIN_ID:
+            username = f"@{user.username}" if user.username else "без username"
+            try:
+                await bot.send_message(
+                    chat_id=ADMIN_ID,
+                    text=(
+                        f"🎁 <b>Выбор подарков из Адвент-квеста Купидона!</b>\n"
+                        f"От: {html.escape(user.full_name)} ({username}, ID: <code>{user.id}</code>)\n"
+                        f"Выбранные призы: <b>{html.escape(gifts_str)}</b>\n"
+                        f"Остаток звёздочек: <b>{html.escape(str(points_left))} ✨</b>"
+                    ),
+                    parse_mode="HTML",
+                )
+            except Exception as e:
+                print(f"Ошибка уведомления админа по адвент-квесту: {e}")
+
+        if selected_gifts:
+            await message.answer(
+                "💌 <b>Твой выбор передан Купидону!</b>\n\n"
+                f"Выбранные подарки: <b>{html.escape(gifts_str)}</b>\n"
+                "Отправитель уже получил уведомление и готовит твой сюрприз ❤️",
+                parse_mode="HTML",
+            )
+        else:
+            await message.answer(
+                "✨ Ты пока не выбрала подарки в витрине квеста. Накопи звёздочки и нажми «Забрать подарок»!",
+                parse_mode="HTML",
+            )
+        return
+
+    # Ветка 2: Данные из обычных мини-игр 1–3
+    promo = payload.get("promo") or payload.get("promoCode") or "—"
+    score = payload.get("score", "—")
+    game_name = payload.get("game", "Мини-игра Купидона")
+
+    if user.id != ADMIN_ID:
+        username = f"@{user.username}" if user.username else "без username"
+        try:
+            await bot.send_message(
+                chat_id=ADMIN_ID,
+                text=(
+                    f"🎮 <b>Результат из мини-игры!</b>\n"
+                    f"От: {html.escape(user.full_name)} ({username}, ID: <code>{user.id}</code>)\n"
+                    f"Игра: {html.escape(str(game_name))}\n"
+                    f"Счёт/итог: <b>{html.escape(str(score))}</b>\n"
+                    f"Промокод: <code>{html.escape(str(promo))}</code>"
+                ),
+                parse_mode="HTML",
+            )
+        except Exception as e:
+            print(f"Ошибка уведомления по web_app_data: {e}")
+
+    await message.answer(
+        "🎉 <b>Результат игры получен!</b>\n\n"
+        f"Если ты открыла промокод (<code>{html.escape(str(promo))}</code>), просто отправь его мне сообщением в этот чат — и я выдам твой купон ❤️",
+        parse_mode="HTML",
+    )
+
+
+# ================= ОБРАБОТКА НИЖНИХ КНОПОК =================
+@dp.message(F.text.startswith(("💌", "⏰", "🎁")))
+async def handle_bottom_buttons(message: types.Message):
+    await notify_admin(message, tag="Нажала кнопку меню")
+    if waiting_for_code.get(message.from_user.id):
+        await message.answer("Сначала введите код доступа (ДДММ):")
+        return
+
+    if message.text.startswith("💌"):
+        text = status_data["status"]
+    elif message.text.startswith("⏰"):
+        days_left = (DELIVERY_DATE - datetime.now()).days
+        if days_left > 0:
+            text = f"⏰ <b>Доставка:</b> 💌Прошла сортировку, ожидается к отправке⏰\nОсталось дней: <b>{days_left}</b> ❤️"
+        else:
+            text = "⏰ <b>Доставка:</b> сегодня! Ожидайте 🚚"
+    elif message.text.startswith("🎁"):
+        text = (
+            "🎁 <b>Что за подарок?</b>\n\n"
+            "Пока это секрет! 🤫\n"
+            "Но отправитель очень старался, чтобы этот день стал особенным.\n\n"
+            "Ожидайте до <b>22 декабря</b> ❤️"
+        )
+
+    await message.answer(text, parse_mode="HTML")
+
+
+# ================= АДМИНКА (СОХРАНЕНИЕ ИЗМЕНЕНИЙ) =================
+@dp.message(F.text & ~F.text.startswith("/") & (F.from_user.id == ADMIN_ID))
+async def save_edit(message: types.Message):
+    field = waiting_for_edit.get(message.from_user.id)
+    if field:
+        status_data[field] = message.text
+        waiting_for_edit[message.from_user.id] = None
+        await message.answer(f"✅ <b>Обновлено:</b> {field} → {message.text}", parse_mode="HTML")
+
+
+# ================= ОБЩИЙ ОБРАБОТЧИК ТЕКСТА (КОД + УПАКОВКА + ПРОМОКОДЫ + ВИКТОРИНА + ОТЧЁТ) =================
+@dp.message(F.text & ~F.text.startswith("/"))
+async def handle_text_input(message: types.Message):
+    user_id = message.from_user.id
+
+    # 1. ПРОВЕРКА КОДА ДОСТУПА
+    if waiting_for_code.get(user_id):
+        await notify_admin(message, tag="Ввод кода доступа")
+        if message.text.strip() == ACCESS_CODE:
+            waiting_for_code[user_id] = False
+            await message.answer(
+                "✅ <b>Личность подтверждена!</b>\n\n"
+                "📦 <b>Посылка CUPID-320252</b>\n"
+                "Рады Вас видеть, Яна.\n\n"
+                "Проверяйте статус — мы будем обновлять его по мере продвижения 👇",
+                reply_markup=bottom_keyboard(),
+                parse_mode="HTML",
+            )
+        else:
+            await message.answer("❌ Неверный код. Попробуйте ещё раз.")
+        return
+
+    # 2. ПРОВЕРКА ОТВЕТА ПРО ЦВЕТ УПАКОВКИ
+    if waiting_for_color.get(user_id):
+        waiting_for_color[user_id] = False
+        await notify_admin(message, tag="🎨 Выбор цвета упаковки")
+        await message.answer("Принято❤️")
+        return
+
+    # 2.5. СКОПИРОВАННЫЙ ТЕКСТОВЫЙ ОТЧЁТ ИЗ ИГРЫ ДОСТАВКИ
+    if message.text.strip().startswith("ОТЧЁТ КУПИДОНА:"):
+        await notify_admin(message, tag="👼🎁 Отчёт о доставке (текстом)")
+        await message.answer(
+            "💘 <b>Отчёт о доставке принят!</b>\n\n"
+            "Купидон благополучно довёз посылку, а отправитель уже получил сообщение ❤️",
+            parse_mode="HTML",
+        )
+        return
+
+    # 3. ПРОВЕРКА ПРОМОКОДОВ ИЗ МИНИ-ИГР
+    clean_code = message.text.strip().upper()
+    if clean_code in PROMO_REWARDS:
+        user_claimed = claimed_promos.setdefault(user_id, set())
+        reward = PROMO_REWARDS[clean_code]
+        if clean_code in user_claimed:
+            await message.answer(
+                "🎟 <b>Этот купон уже активирован!</b>\n\n"
+                f"Код: <code>{clean_code}</code>\n"
+                f"Бонус: <b>{reward['title']}</b>\n"
+                "Он уже закреплён за тобой ❤️",
+                parse_mode="HTML",
+            )
+        else:
+            user_claimed.add(clean_code)
+            await notify_admin(message, tag=f"🎟 Активирован промокод {clean_code} ({reward['title']})")
+            await message.answer(
+                "🎉 <b>Промокод принят!</b>\n\n"
+                "╔══════════════════════╗\n"
+                "   🎟 <b>КУПОН КУПИДОНА</b>\n"
+                f"   <b>{reward['title']}</b>\n"
+                f"   🔑 Код: <code>{clean_code}</code>\n"
+                "   📅 Срок: до посылки (22.12)\n"
+                "╚══════════════════════╝\n\n"
+                f"<i>{reward['desc']}\nПокажи или напиши отправителю ❤️</i>",
+                parse_mode="HTML",
+            )
+        return
+
+    # 4. ПРОВЕРКА ОТВЕТОВ ВИКТОРИНЫ
+    if user_id in quiz_progress and quiz_progress[user_id] > 0:
+        await notify_admin(message, tag=f"Ответ на викторину (Вопрос {quiz_progress[user_id]})")
+        answer = message.text.lower().replace("-", " ").replace("ё", "е").strip()
+
+        if quiz_progress[user_id] == 1:
+            if "крестный" in answer or "отец" in answer:
+                quiz_progress[user_id] = 2
+                await message.answer(
+                    "✅ Верно! Это «Крестный отец».\n\n"
+                    "❓ <b>Вопрос 2:</b> Какая любимая книга отправителя?\n\n"
+                    "<i>Напиши свой ответ в чат.</i>",
+                    parse_mode="HTML",
+                )
+            else:
+                await message.answer("❌ Не совсем. Попробуй еще раз (подсказка: это классика про мафию).")
+
+        elif quiz_progress[user_id] == 2:
+            if "монте" in answer and "кристо" in answer:
+                quiz_progress[user_id] = 3
+                await message.answer(
+                    "✅ Верно! Это «Граф Монте-Кристо».\n\n"
+                    "❓ <b>Вопрос 3:</b> Какой любимый напиток отправителя?\n\n"
+                    "<i>Напиши свой ответ в чат.</i>",
+                    parse_mode="HTML",
+                )
+            else:
+                await message.answer("❌ Не совсем. Попробуй еще раз (подсказка: это приключенческий роман).")
+
+        elif quiz_progress[user_id] == 3:
+            if "липтон" in answer:
+                quiz_progress[user_id] = 0
+                await message.answer(
+                    "🎉 <b>Абсолютно верно! Ты справилась!</b>\n\n"
+                    "Ты знаешь отправителя очень хорошо. А теперь...\n"
+                    "Настоящий подарок ждет тебя 22 декабря. И это...\n\n"
+                    "🎁 <b>Твой подарок:</b>\n"
+                    "<blockquote>📖 Фанфик\n"
+                    "<b>«Ошибка по фрейду / Перелом»</b></blockquote>\n"
+                    "✨ <i>Отправитель очень старался, чтобы этот день стал особенным ❤️</i>",
+                    parse_mode="HTML",
+                )
+            else:
+                await message.answer("❌ Не совсем. Попробуй еще раз (подсказка: это чай в желтой упаковке).")
+        return
+
+    # 5. ЕСЛИ ЭТО ПРОСТО ПРОИЗВОЛЬНОЕ СООБЩЕНИЕ В ЧАТ
+    await notify_admin(message, tag="Сообщение от пользователя")
+
+
+# ================= ПЕРЕСЫЛКА МЕДИА/СТИКЕРОВ/ГОЛОСОВЫХ АДМИНУ =================
+@dp.message(~F.text & ~F.web_app_data & (F.from_user.id != ADMIN_ID))
+async def forward_media_to_admin(message: types.Message):
+    try:
+        await message.forward(chat_id=ADMIN_ID)
+    except Exception as e:
+        print(f"Ошибка пересылки медиа: {e}")
+
+
+# ================= АДМИНКА (ПАНЕЛЬ) =================
+@dp.message(Command("admin"))
+async def admin_panel(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    await message.answer(
+        "🛠 <b>Админ-панель «Купидон»</b>\nВыберите, что изменить:",
+        reply_markup=admin_keyboard(),
+        parse_mode="HTML",
+    )
+
+
+@dp.callback_query(F.data.startswith("edit_"))
+async def edit_field(callback: types.CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        return
+    field = callback.data.replace("edit_", "")
+    await callback.message.answer(f"Введите новое значение для <b>{field}</b>:", parse_mode="HTML")
+    waiting_for_edit[callback.from_user.id] = field
+    await callback.answer()
+
+
+# ================= ОТПРАВКА АДВЕНТ-КВЕСТА КУПИДОНА (4 ДНЯ) =================
+@dp.message(Command("send_quest"))
+async def send_advent_quest(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "💘 <b>Большой 4-дневный Адвент-квест Купидона уже доступен!</b>\n\n"
+                "Каждый день открывается новое испытание и мини-игра, где можно зарабатывать звёздочки ✨ и обменивать их на реальные подарки из витрины!\n\n"
+                "👇 Нажми на кнопку <b>«💘 Открыть Адвент-квест Купидона»</b> внизу экрана, чтобы начать!"
+            ),
+            reply_markup=build_quest_reply_kb(),
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Адвент-квест Купидона отправлен!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОТПРАВКА ЭТАПА ДОСТАВКИ («ПОСЫЛКА В ПУТИ») =================
+@dp.message(Command("send_rescue"))
+async def send_rescue_game(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="👼 Помочь Купидону с посылкой", web_app=WebAppInfo(url=RESCUE_URL))]
+        ]
+    )
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "👼🚨 <b>Тревога! Посылка с подарком уже в пути!</b>\n\n"
+                "Наш купидошка взлетел с твоей посылкой 🎁, но на пути молнии ⚡ и вихри 🌪️.\n"
+                "Управляй стрелочками, собирай письма 💌 и розы 🌹 и доведи доставку до 100%!"
+            ),
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Этап доставки («Купидон: Доставка в облаках») отправлен!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+@dp.message(Command("send_rescue_kb"))
+async def send_rescue_kb(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    kb = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="👼 Доставка Купидона", web_app=WebAppInfo(url=RESCUE_URL))],
+            [KeyboardButton(text="💌 Проверить статус"), KeyboardButton(text="⏰ Когда доставят?")],
+            [KeyboardButton(text="🎁 Что за подарок?")],
+        ],
+        resize_keyboard=True,
+    )
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "👼🚨 <b>Посылка с подарком в пути!</b>\n\n"
+                "Нажми кнопку <b>«👼 Доставка Купидона»</b> внизу экрана, проведи его через шторм и отправь отчёт!"
+            ),
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Кнопка доставки добавлена в нижнюю клавиатуру!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= НАПОМИНАНИЯ ОБ ОТКРЫТИИ НОВОГО ДНЯ КВЕСТА (ДЕНЬ 3, ДЕНЬ 4 И Т.Д.) =================
+def build_quest_reply_kb():
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="💘 Открыть Адвент-квест Купидона", web_app=WebAppInfo(url=QUEST_URL))],
+            [KeyboardButton(text="💌 Проверить статус"), KeyboardButton(text="⏰ Когда доставят?")],
+            [KeyboardButton(text="🎁 Что за подарок?")],
+        ],
+        resize_keyboard=True,
+    )
+
+
+@dp.message(Command("send_day3"))
+async def send_day3_reminder(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "💘 <b>День 3 Адвент-квеста Купидона уже открыт!</b>\n\n"
+                "Тебя ждёт ежедневный бонус входа (<b>+20 ✨</b>), мини-тест «Интуиция сердца» (<b>+30 ✨</b>) и романтичная игра <b>«Секрет Купидона: Найди пару»</b> (до <b>100 ✨</b>)!\n\n"
+                "👇 Нажми на кнопку <b>«💘 Открыть Адвент-квест Купидона»</b> внизу экрана, чтобы забрать бонусы!"
+            ),
+            reply_markup=build_quest_reply_kb(),
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Сообщение с кнопкой для 3-го дня отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+@dp.message(Command("send_day4"))
+async def send_day4_reminder(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "🌟 <b>Финальный День 4 Адвент-квеста Купидона открыт!</b>\n\n"
+                "Забирай финальный ежедневный бонус (<b>+20 ✨</b>) и играй в <b>«Башню подарков Купидона»</b> (до <b>100 ✨</b>), чтобы обменять звёздочки на заветные призы из витрины!\n\n"
+                "👇 Нажми на кнопку <b>«💘 Открыть Адвент-квест Купидона»</b> внизу экрана!"
+            ),
+            reply_markup=build_quest_reply_kb(),
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Сообщение с кнопкой для 4-го дня отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+@dp.message(Command("send_day"))
+async def send_custom_day_reminder(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    custom_text = message.text.replace("/send_day", "", 1).strip()
+    if not custom_text:
+        custom_text = (
+            "✨ <b>Новый день в Адвент-квесте Купидона уже ждёт тебя!</b>\n\n"
+            "Загляни в квест, забери ежедневный бонус и поиграй, чтобы собрать ещё больше звёздочек ✨ на подарки!"
+        )
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=f"{custom_text}\n\n👇 Нажми на кнопку <b>«💘 Открыть Адвент-квест Купидона»</b> внизу экрана!",
+            reply_markup=build_quest_reply_kb(),
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Сообщение с кнопкой квеста отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОТПРАВКА МИНИ-ИГР (1, 2, 3) =================
+@dp.message(Command("send_game1"))
+async def send_game1(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="💘 Играть: Сортировка посылок", web_app=WebAppInfo(url=GAME1_URL))]
+        ]
+    )
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "🎮 <b>Мини-игра от службы доставки «Купидон»!</b>\n\n"
+                "На складе начинается предпраздничная суета! Помоги поймать все любовные посылки и золотые билеты.\n\n"
+                "🏆 <i>В конце тебя ждёт секретный промокод на сладкий бонус в реальной жизни!</i>"
+            ),
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Игра №1 (Сортировка посылок) отправлена!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+@dp.message(Command("send_game2"))
+async def send_game2(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="📦 Играть: Сборка по заказу", web_app=WebAppInfo(url=GAME2_URL))]
+        ]
+    )
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "📦 <b>Новая смена в отделе упаковки «Купидона»!</b>\n\n"
+                "Собирай посылки строго по бланку заказа на скорость и внимательность.\n\n"
+                "🎁 <i>За успешную смену откроется новый промокод на бонус!</i>"
+            ),
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Игра №2 (Сборка по заказу) отправлена!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+@dp.message(Command("send_game3"))
+async def send_game3(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🗺 Играть: Маршрут Купидона", web_app=WebAppInfo(url=GAME3_URL))]
+        ]
+    )
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "🗺 <b>Финальная миссия «Купидона»!</b>\n\n"
+                "Проложи маршрут от склада доставки прямо до получателя и собери все сердечки по пути.\n\n"
+                "👑 <i>В финале ждёт финальный промокод, перед будущим ивентом!</i>"
+            ),
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Игра №3 (Маршрут Купидона) отправлена!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОТПРАВКА ВОПРОСА ПРО ЦВЕТ УПАКОВКИ =================
+@dp.message(Command("send_color"))
+async def send_color_question(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "🎀 <b>Уточнение по оформлению посылки перед отправкой</b>\n\n"
+                "Какого цвета упаковку вы хотите? Есть ли особые пожелания? Напиши ответ в чат 👇"
+            ),
+            parse_mode="HTML",
+        )
+        waiting_for_color[GIRL_ID] = True
+        await message.answer("✅ Вопрос про цвет упаковки отправлен! Жду её ответ.")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОТПРАВКА СООБЩЕНИЙ ДЕВУШКЕ =================
+@dp.message(Command("send"))
+async def send_to_girl(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    text_to_send = message.text.replace("/send", "", 1).strip()
+    if not text_to_send:
+        await message.answer("Напиши так: /send Текст сообщения")
+        return
+    try:
+        await bot.send_message(chat_id=GIRL_ID, text=text_to_send, parse_mode="HTML")
+        await message.answer("✅ Сообщение отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОТПРАВКА ПРИВЕТСТВИЯ =================
+@dp.message(Command("send_intro"))
+async def send_intro(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "💘 <b>Здравствуйте!</b>\n\n"
+                "Это служба доставки «Купидон» — Посылки, с любовью.\n\n"
+                "Мы специализируемся на особенных посылках — тех, которые хочется ждать.\n"
+                "В нашем сервисе можно заказать посылку любимому человеку и сделать это с любовью.\n"
+                "Мы служба доставки с отсроченным временем получения 😉\n\n"
+                "Ваша новая посылка зарегистрирована.\n"
+                "📅 <b>Ожидаемая доставка:</b> до 22 декабря.\n"
+                "💌 <b>Отправитель:</b> ❤️ (Некий Т)\n"
+                "🔢 <b>Трек-номер:</b> CUPID-001\n\n"
+                "🔒 <b>Для доступа подтвердите личность.</b>\n"
+                "Код доступа — важная дата. <i>Подсказка: с неё всё началось ❤️</i>\n"
+                "Введите код в формате ДДММ:",
+                parse_mode="HTML",
+            ),
+        )
+        await message.answer("✅ Приветствие отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОЧИСТКА ЧАТА =================
+@dp.message(Command("clear_chat"))
+async def clear_chat(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    await message.answer("⏳ Начинаю очистку последних сообщений...")
+
+    try:
+        temp_msg = await bot.send_message(chat_id=GIRL_ID, text="Очистка...")
+        last_id = temp_msg.message_id
+
+        deleted_count = 0
+        for i in range(last_id, last_id - 100, -1):
+            try:
+                await bot.delete_message(chat_id=GIRL_ID, message_id=i)
+                deleted_count += 1
+            except:
+                pass
+
+        await message.answer(f"✅ Очистка завершена. Удалено сообщений: {deleted_count}")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка при очистке: {e}")
+
+
+# ================= ОТПРАВКА ПРИВЕТСТВИЯ С КНОПКОЙ =================
+@dp.message(Command("send_start_btn"))
+async def send_start_btn(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    start_kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="📦 Отследить посылку", callback_data="fake_start")]]
+    )
+
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "💌 <b>Служба доставки «Купидон»</b>\n\n"
+                "Здравствуйте, Яна!\n\n"
+                "На ваше имя зарегистрирована особая посылка. Отправитель пожелал остаться неизвестным, но он очень старался, чтобы этот день стал особенным. ❤️\n\n"
+                "Чтобы подтвердить получение и узнать детали, нажмите на кнопку ниже."
+            ),
+            reply_markup=start_kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Уведомление с кнопкой отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ОБРАБОТКА КНОПКИ "ОТСЛЕДИТЬ ПОСЫЛКУ" =================
+@dp.callback_query(F.data == "fake_start")
+async def fake_start_handler(callback: types.CallbackQuery):
+    await callback.message.answer(
+        "💘 <b>Здравствуйте!</b>\n\n"
+        "Это служба доставки «Купидон» — Посылки, с любовью.\n\n"
+        "Мы специализируемся на особенных посылках — тех, которые хочется ждать.\n"
+        "В нашем сервисе можно заказать посылку любимому человеку и сделать это с любовью.\n"
+        "Мы служба доставки с отсроченным временем получения 😉\n\n"
+        "Ваша новая посылка зарегистрирована.\n"
+        "📅 <b>Ожидаемая доставка:</b> до 22 декабря.\n"
+        "💌 <b>Отправитель:</b> ❤️ (Некий Т)\n"
+        "🔢 <b>Трек-номер:</b> CUPID-3202\n\n"
+        "🔒 <b>Для доступа подтвердите личность.</b>\n"
+        "Код доступа — важная дата. <i>Подсказка: с неё всё началось ❤️</i>\n"
+        "Введите код в формате ДДММ:",
+        parse_mode="HTML",
+    )
+    waiting_for_code[callback.from_user.id] = True
+    await callback.answer()
+
+
+# ================= ОТПРАВКА СООБЩЕНИЯ С КНОПКОЙ ДЛЯ ВИКТОРИНЫ =================
+@dp.message(Command("send_quiz_btn"))
+async def send_quiz_btn(message: types.Message):
+    if message.from_user.id != ADMIN_ID:
+        return
+
+    quiz_start_kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="🎁 Начать викторину", callback_data="start_quiz")]]
+    )
+
+    try:
+        await bot.send_message(
+            chat_id=GIRL_ID,
+            text=(
+                "💌 <b>Секретное уведомление от «Купидона»</b>\n\n"
+                "Яна, привет!\n\n"
+                "Помнишь про особую посылку? Ты можешь узнать, что внутри, прямо сейчас!\n"
+                "Но для этого нужно ответить на 3 вопроса про отправителя. Готова? 😉"
+            ),
+            reply_markup=quiz_start_kb,
+            parse_mode="HTML",
+        )
+        await message.answer("✅ Сообщение с кнопкой викторины отправлено!")
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {e}")
+
+
+# ================= ЗАПУСК ВИКТОРИНЫ =================
+@dp.callback_query(F.data == "start_quiz")
+async def start_quiz_handler(callback: types.CallbackQuery):
+    user_id = callback.from_user.id
+    quiz_progress[user_id] = 1
+
+    await callback.message.answer(
+        "❓ <b>Вопрос 1:</b> Какой любимый фильм у отправителя?\n\n"
+        "<i>Напиши свой ответ в чат.</i>",
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+# ================= ЗАПУСК =================
+async def main():
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
