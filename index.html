@@ -697,8 +697,8 @@ async def send_intro(message: types.Message):
                 "🔒 <b>Для доступа подтвердите личность.</b>\n"
                 "Код доступа — важная дата. <i>Подсказка: с неё всё началось ❤️</i>\n"
                 "Введите код в формате ДДММ:",
+                parse_mode="HTML",
             ),
-            parse_mode="HTML",
         )
         await message.answer("✅ Приветствие отправлено!")
     except Exception as e:
@@ -722,7 +722,7 @@ async def clear_chat(message: types.Message):
             try:
                 await bot.delete_message(chat_id=GIRL_ID, message_id=i)
                 deleted_count += 1
-            except Exception:
+            except:
                 pass
 
         await message.answer(f"✅ Очистка завершена. Удалено сообщений: {deleted_count}")
